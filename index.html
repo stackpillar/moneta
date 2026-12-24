@@ -267,6 +267,19 @@ nav.links a.active{color:var(--teal-d)}
 .goal-track2{height:10px;border-radius:999px;background:#EEF2F7;overflow:hidden;margin:8px 0 6px}
 .goal-fill2{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--green))}
 @media(max-width:600px){.ex-kpis .kpi b{font-size:13.5px}}
+/* examples: white presentation like the app screens, in both colour schemes */
+#examples{--surface:#FFFFFF;--surface2:#F8FAFC;--ink:#142033;--muted:#66788C;--line:#E3EAF2;--teal-soft:#E4F7F5}
+#examples .showcase{background:#FFFFFF;color:#142033;border:1px solid #E3EAF2;box-shadow:var(--shadow)}
+#examples .mini-sheet{background:#FFFFFF;color:#142033}
+#examples .showcase::before{display:none}
+#examples .sec-label{color:var(--teal-d)}
+#examples .sub{color:var(--muted)}
+#examples .tab-btn{border-color:var(--line);background:var(--surface2);color:var(--muted)}
+#examples .tab-btn.on{background:var(--teal);border-color:var(--teal);color:#fff}
+#examples .tab-panel p{color:var(--muted)}
+#examples .tab-panel li{color:var(--ink)}
+#examples .tab-panel li svg{color:var(--teal-d)}
+#examples .mini-sheet{border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -351,9 +364,9 @@ nav.links a.active{color:var(--teal-d)}
 <!-- REAL EXAMPLES -->
 <section class="block wrap" id="examples">
   <div class="showcase">
-    <span class="sec-label" style="color:#5EEAD4">Real example</span>
+    <span class="sec-label">Real example</span>
     <h2>A real month in Moneta — anonymized</h2>
-    <p class="sub">Built from actual usage, with names, username and banks changed and amounts converted to USD. Meet <b style="color:#fff">Jordan V.</b> (<b style="color:#fff">@jordanvale</b>) — savings goal halfway there, two budgets over limit, and seven overdue loans to chase.</p>
+    <p class="sub">Built from actual usage, with names, username and banks changed and amounts converted to USD. Meet <b>Jordan V.</b> (<b>@jordanvale</b>) — savings goal halfway there, two budgets over limit, and seven overdue loans to chase.</p>
     <div class="tabs" role="tablist" aria-label="Example screens">
       <button class="tab-btn on" data-tab="ex-today" role="tab" aria-selected="true">Today</button>
       <button class="tab-btn" data-tab="ex-budgets" role="tab" aria-selected="false">Budgets</button>
