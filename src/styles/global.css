@@ -314,3 +314,37 @@ code{font-family:Consolas,"Cascadia Code",monospace;font-size:.88em;background:v
   .cta-band{padding:34px 20px}
   .cta-band .btn{margin:6px!important;width:calc(100% - 12px);justify-content:center}
 }
+
+/* ---- professional pass: flat colour, editorial type, no effects ---- */
+:root{--radius:12px;--shadow:0 1px 2px rgba(16,24,40,.05);--shadow-lg:0 10px 28px -14px rgba(16,24,40,.20)}
+body{background:#F7F9FB}
+@media(prefers-color-scheme:dark){body{background:#0D1521}}
+h1,h2,.hero-band h1{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(2.4rem,4.6vw,3.4rem)}
+h1 .grad{background:none;color:var(--teal-d);-webkit-background-clip:initial;font-style:italic}
+.btn-p{background:var(--teal);box-shadow:none}
+.btn-p:hover{background:var(--teal-d);box-shadow:none}
+.btn{border-radius:10px}
+.btn-s:hover{box-shadow:none;border-color:var(--muted)}
+.eyebrow{background:none;border:0;padding:0;color:var(--teal-d)}
+.eyebrow i{display:none}
+.float-card{display:none}
+.mock{box-shadow:0 1px 2px rgba(16,24,40,.05),0 14px 34px -18px rgba(16,24,40,.18);border-radius:14px}
+.mock-bar .dot{display:none}
+.kpi.dark{background:#10233B}
+.stat{background:transparent;border:0;border-top:2px solid var(--ink);border-radius:0;box-shadow:none;text-align:left;padding:16px 20px 4px 0}
+.stat b{background:none;color:var(--ink);-webkit-background-clip:initial;font-family:Georgia,"Times New Roman",serif;font-weight:600}
+.feat{border-radius:12px}
+.feat:hover{transform:none;box-shadow:var(--shadow)}
+.dl{border-radius:14px}
+.dl:hover{transform:none}
+.showcase::before{display:none}
+.showcase{border-radius:16px}
+#examples .showcase{background:#10233B;border-radius:16px;box-shadow:none}
+#examples .mini-sheet::before{content:"Moneta\A\A Today\A Budgets\A Loans";white-space:pre-line;line-height:2;font-weight:650;font-size:12.5px}
+.cta-band{background:#0B7F7B;border-radius:16px;box-shadow:none}
+.lock-card{background:#10233B;border-radius:16px;box-shadow:none}
+.hero-band{background:#10233B;border-radius:16px;box-shadow:none}
+.step .num{box-shadow:none}
+.sec-label{letter-spacing:.16em}
+header.nav{border-bottom:1px solid var(--line)}
