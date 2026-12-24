@@ -29,7 +29,7 @@ header.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);backgroun
 .brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:1.15rem;letter-spacing:-.02em}
 .brand img{width:38px;height:38px;border-radius:11px}
 .brand small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-nav.links{display:flex;gap:26px;margin-left:auto;font-size:14.5px;font-weight:550;color:var(--muted)}
+nav.links{display:none}
 nav.links a:hover{color:var(--ink)}
 .nav-cta{display:flex;gap:10px;align-items:center}
 .nav-cta .btn{padding:9px 16px;font-size:14px;border-radius:10px}
@@ -205,8 +205,11 @@ footer{margin-top:90px;border-top:1px solid var(--line);background:var(--surface
 /* mobile menu, overflow guards, polish */
 html,body{overflow-x:clip}
 .feat,.dl,.step,.stat,.mock,.kpi{min-width:0}
-.menu-btn{display:none;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink);place-items:center;cursor:pointer;flex:0 0 auto}
+.menu-btn{display:grid;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink);place-items:center;cursor:pointer;flex:0 0 auto}
 .menu-btn svg{width:20px;height:20px}
+@media(min-width:981px){
+  #mMenu{position:absolute;top:calc(100% + 8px);right:20px;width:min(320px,calc(100vw - 40px));margin:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg);padding:10px;z-index:60}
+}
 .m-menu{display:flex;flex-direction:column;padding:8px 0 16px;gap:2px}
 .m-menu[hidden]{display:none}
 .m-menu a{padding:12px 14px;border-radius:10px;font-weight:600;color:var(--muted);min-height:44px;display:flex;align-items:center}
