@@ -5,192 +5,98 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#001827">
   <title>Moneta - Personal Finance App</title>
-  <meta name="description" content="A private, offline-first personal finance app with password accounts, encrypted cross-device sync, and a private Excel-like workspace.">
+  <meta name="description" content="A private, offline-first personal finance app with password accounts, encrypted cross-device sync, and Excel-like workspaces.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/styles.css">
   <style>
+    :root {
+      --bg: #F4F7FA;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --ink: #142033;
+      --muted: #6B7C8F;
+      --line: #E5EBF2;
+      --teal: #0E9F9A;
+      --teal-dark: #087F7B;
+      --navy: #11243B;
+      --radius: 16px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 30px -18px rgba(16, 24, 40, .25);
+    }
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-      margin: 0;
-      background: linear-gradient(135deg, #001827 0%, #002d49 100%);
-      color: #e6e6e6;
-      min-height: 100vh;
+      font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      font-size: 13px;
+      line-height: 1.45;
     }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    h1, h2, h3, h4, p { margin: 0; }
+    
+    /* Hero Section */
     .hero {
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 4rem 1.5rem;
-      text-align: center;
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem;
+      padding: 2rem; text-align: center;
     }
-    .logo {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 1.5rem;
-      background: linear-gradient(135deg, #3a86ff, #6a4cff);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2rem;
-      font-weight: bold;
-      color: white;
+    .hero .brand {
+      width: 80px; height: 80px; border-radius: var(--radius); display: grid; place-items: center; margin-bottom: 1rem;
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: #fff; font-size: 2.5rem; font-weight: 800; letter-spacing: -.04em;
     }
-    h1 {
-      font-size: 2.5rem;
-      font-weight: 700;
-      margin: 0 0 1rem;
-      color: #ffffff;
-      line-height: 1.2;
-    }
-    h1 .subtitle {
-      font-size: 1.2rem;
-      font-weight: 400;
-      color: #a0a0a0;
-    }
-    .tagline {
-      font-size: 1.1rem;
-      color: #888;
-      margin: 0 0 2rem;
-      line-height: 1.6;
-    }
-    .btn {
-      display: inline-block;
-      padding: 0.85rem 2rem;
-      margin: 0.5rem;
-      border: none;
-      border-radius: 8px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 1rem;
-      transition: all 0.2s ease;
-      cursor: pointer;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, #3a86ff, #6a4cff);
-      color: white;
-    }
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 20px rgba(58, 134, 255, 0.4);
-    }
-    .features {
-      max-width: 800px;
-      margin: 0 auto 3rem;
-      padding: 0 1.5rem;
-    }
-    .features h2 {
-      text-align: center;
-      font-size: 1.8rem;
-      margin-bottom: 2rem;
-      color: white;
-    }
-    .feature-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 1.5rem;
-    }
+    .hero h1 { font-size: 2.2rem; font-weight: 700; letter-spacing: -.02em; margin-bottom: 0.5rem; }
+    .hero p { color: var(--muted); font-size: 1.1rem; max-width: 600px; line-height: 1.5; }
+    
+    /* Features Section */
+    .features { max-width: 800px; padding: 2rem 1rem; }
+    .features h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--ink); }
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; }
     .feature-card {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 12px;
-      padding: 1.5rem;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      transition: all 0.2s ease;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow);
+      transition: transform .18s ease, box-shadow .18s ease;
     }
-    .feature-card:hover {
-      background: rgba(255, 255, 255, 0.08);
-      transform: translateY(-4px);
-    }
-    .feature-card h3 {
-      margin: 0 0 0.75rem;
-      color: #ffffff;
-      font-size: 1.2rem;
-    }
-    .feature-card p {
-      color: #aaa;
-      font-size: 0.9rem;
-      line-height: 1.5;
-    }
-    .download-section {
-      max-width: 800px;
-      margin: 0 auto 3rem;
-      padding: 0 1.5rem;
-    }
-    .download-section h2 {
-      text-align: center;
-      font-size: 1.8rem;
-      margin-bottom: 2rem;
-      color: white;
-    }
-    .download-item {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 12px;
-      padding: 1.5rem;
-      margin-bottom: 1rem;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-    .download-item h3 {
-      margin: 0;
-      color: #ffffff;
-      font-size: 1.3rem;
-    }
-    .download-item p {
-      color: #888;
-      margin: 0.5rem 0 0;
-      font-size: 0.9rem;
-    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px -22px rgba(16, 24, 40, .45); }
+    .feature-card h3 { margin: 0 0 0.75rem; font-size: 1.2rem; font-weight: 600; color: var(--ink); }
+    .feature-card p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+    
+    /* Download Section */
+    .download-section { max-width: 800px; padding: 2rem 1rem; }
+    .download-section h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--ink); }
+    .download-item { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.5rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; }
+    .download-item h3 { margin: 0; font-size: 1.2rem; color: var(--ink); }
+    .download-item p { color: var(--muted); font-size: 0.85rem; }
     .download-btn {
-      background: linear-gradient(135deg, #00b894, #00cec9);
-      color: white;
-      padding: 0.75rem 1.5rem;
-      font-size: 0.9rem;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--teal); background: var(--teal); color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; transition: background .16s ease;
     }
-    .download-btn:hover {
-      background: linear-gradient(135deg, #019a8e, #00b894);
-    }
-    .footer {
-      text-align: center;
-      padding: 2rem 1.5rem;
-      color: #666;
-      font-size: 0.9rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    .footer a {
-      color: #3a86ff;
-      text-decoration: none;
-    }
-    @media (max-width: 600px) {
-      .hero {
-        padding: 2rem 1rem;
-      }
-      h1 {
-        font-size: 1.8rem;
-      }
-      .logo {
-        width: 48px;
-        height: 48px;
-      }
+    .download-btn:hover { background: var(--teal-dark); }
+    .download-btn .icon { width: 16px; height: 16px; }
+    
+    /* How it Works */
+    .how-it-works { max-width: 800px; padding: 2rem 1rem; }
+    .how-it-works h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--ink); }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+    .step { padding: 1rem; background: var(--surface-2); border-radius: var(--radius); text-align: center; }
+    .step-number { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: #fff; display: grid; place-items: center; font-size: 1.2rem; font-weight: 700; margin: 0 auto 0.75rem; }
+    
+    /* Footer */
+    .footer { max-width: 800px; padding: 2rem 1rem; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); }
+    .footer a { color: var(--teal); }
+    
+    @media (max-width: 640px) {
+      .hero .brand { width: 60px; height: 60px; font-size: 2rem; }
+      .hero h1 { font-size: 1.8rem; }
+      .features h2 { font-size: 1.5rem; }
     }
   </style>
 </head>
 <body>
   <div class="hero">
-    <div class="logo">M</div>
-    <h1><span class="title">Moneta</span><br><span class="subtitle">Personal Finance App</span></h1>
-    <p class="tagline">
-      Private, offline-first personal finance with encrypted cloud sync and Excel-like workspaces
-    </p>
-    
-    <div>
-      <a href="about.html" class="btn btn-primary">Learn More</a>
-      <a href="https://github.com/stackpillar/moneta" class="btn" style="background: rgba(255,255,255,0.1); color: white;">GitHub</a>
-    </div>
+    <div class="brand">M</div>
+    <h1>Moneta</h1>
+    <p>Private, offline-first personal finance with encrypted cloud sync and Excel-like workspaces</p>
   </div>
 
   <div class="features">
@@ -213,28 +119,43 @@
 
   <div class="download-section">
     <h2>Download</h2>
-    
     <div class="download-item">
       <div>
         <h3>Windows Desktop</h3>
-        <p>Native Windows app with automatic updates. Double-click Moneta.exe to run.</p>
-        <a href="https://github.com/stackpillar/moneta/releases" class="btn download-btn">Download (Portable)</a>
+        <p>Native Windows app with automatic updates.</p>
       </div>
+      <a href="https://github.com/stackpillar/moneta/releases" class="download-btn"><span class="icon">↓</span>Download</a>
     </div>
-
     <div class="download-item">
       <div>
         <h3>Web Version</h3>
-        <p>Run in any browser. Open <code>Moneta.html</code> directly or visit the app.</p>
-        <a href="https://stackpillar.github.io/moneta/" class="btn download-btn" style="background: linear-gradient(135deg, #3a86ff, #6a4cff);">Try Web Version</a>
+        <p>Run in any browser. No installation required.</p>
       </div>
+      <a href="app.html" class="download-btn"><span class="icon">🌐</span>Open Web</a>
     </div>
-
     <div class="download-item">
       <div>
         <h3>Android</h3>
-        <p>APK for mobile. Install from file and sync with your laptop account.</p>
-        <a href="https://github.com/stackpillar/moneta" class="btn download-btn">View on GitHub</a>
+        <p>APK for mobile. Install and sync with your account.</p>
+      </div>
+      <a href="https://github.com/stackpillar/moneta" class="download-btn"><span class="icon">📱</span>View</a>
+    </div>
+  </div>
+
+  <div class="how-it-works">
+    <h2>How It Works</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-number">1</div>
+        <strong>Set Up</strong> Create your account with username and password
+      </div>
+      <div class="step">
+        <div class="step-number">2</div>
+        <strong>Import</strong> Import Excel/CSV or start with a blank ledger
+      </div>
+      <div class="step">
+        <div class="step-number">3</div>
+        <strong>Sync</strong> Auto-sync across devices via encrypted cloud
       </div>
     </div>
   </div>

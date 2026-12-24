@@ -5,90 +5,90 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#001827">
   <title>About Moneta - Personal Finance App</title>
-  <meta name="description" content="About Moneta - A private, offline-first personal finance app built from Excel with encrypted cloud sync."">
+  <meta name="description" content="About Moneta - A private, offline-first personal finance app built from Excel with encrypted cloud sync.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/styles.css">
   <style>
+    :root {
+      --bg: #F4F7FA;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --ink: #142033;
+      --muted: #6B7C8F;
+      --line: #E5EBF2;
+      --teal: #0E9F9A;
+      --teal-dark: #087F7B;
+      --navy: #11243B;
+      --radius: 16px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 30px -18px rgba(16, 24, 40, .25);
+    }
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-      margin: 0;
-      background: linear-gradient(135deg, #001827 0%, #002d49 100%);
-      color: #e6e6e6;
-      min-height: 100vh;
+      font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      font-size: 13px;
+      line-height: 1.45;
     }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    h1, h2, h3, h4, p { margin: 0; }
+    
     .container { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
-    h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 1.5rem; color: #ffffff; }
-    h2 { font-size: 1.5rem; font-weight: 600; margin: 2rem 0 1rem; color: #ffffff; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; }
-    p { line-height: 1.6; color: #aaa; margin: 0 0 1rem; }
-    code {
-      background: rgba(255,255,255,0.1);
-      padding: 0.2rem 0.4rem;
-      border-radius: 4px;
-      font-family: 'Courier New', monospace;
-      font-size: 0.9rem;
-    }
-    pre {
-      background: rgba(0,0,0,0.3);
-      border-radius: 8px;
-      padding: 1rem;
-      overflow-x: auto;
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    ul { padding-left: 1.5rem; }
-    li { margin: 0.5rem 0; color: #aaa; }
-    .btn {
-      display: inline-block;
-      padding: 0.85rem 1.8rem;
-      margin: 0.5rem;
-      border: none;
-      border-radius: 8px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 1rem;
-      transition: all 0.2s ease;
-      cursor: pointer;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, #3a86ff, #6a4cff);
-      color: white;
-    }
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 20px rgba(58, 134, 255, 0.4);
-    }
+    
+    /* Section */
     .section { margin-bottom: 2.5rem; }
+    .section h2 { font-size: 1.5rem; font-weight: 600; margin: 2rem 0 1rem; color: var(--ink); border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; }
+    .section p { color: var(--muted); line-height: 1.6; margin: 0 0 1rem; }
+    .section ul { padding-left: 1.5rem; margin: 0; }
+    .section li { margin: 0.5rem 0; color: var(--muted); }
+    
+    /* Highlight */
     .highlight {
-      background: rgba(58, 134, 255, 0.15);
-      border-left: 4px solid #3a86ff;
-      padding: 1rem;
-      margin: 1rem 0;
-      border-radius: 0 8px 8px 0;
+      background: rgba(14, 159, 154, .15); border-left: 4px solid var(--teal); padding: 1rem; margin: 1rem 0; border-radius: 0 var(--radius) var(--radius) 0;
     }
-    .feature-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
+    
+    /* Feature Items */
+    .feature-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem; }
     .feature-item {
-      background: rgba(255, 255, 255, 0.05);
-      padding: 1rem;
-      border-radius: 8px;
-      text-align: center;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; text-align: center;
     }
-    .feature-item strong { color: #ffffff; }
-    .feature-item p { color: #888; font-size: 0.9rem; margin: 0.5rem 0 0; }
-    .back-link {
-      margin-top: 2rem;
-      display: inline-block;
+    .feature-item strong { color: var(--ink); display: block; margin-bottom: 0.5rem; }
+    .feature-item p { color: var(--muted); font-size: 0.85rem; }
+    
+    /* Account System */
+    .account-system { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; margin: 1rem 0; }
+    .account-system h3 { margin: 0 0 1rem; font-size: 1.2rem; color: var(--ink); }
+    .account-system ul { margin: 0; padding-left: 1rem; }
+    .account-system li { margin: 0.5rem 0; color: var(--muted); font-size: 0.9rem; }
+    
+    /* Web App Architecture */
+    .web-architecture { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; margin: 1rem 0; }
+    .web-architecture h3 { margin: 0 0 1rem; font-size: 1.2rem; color: var(--ink); }
+    .tech-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .tech-item { padding: 0.75rem; background: var(--bg); border-radius: var(--radius); }
+    .tech-item strong { color: var(--teal); display: block; margin-bottom: 0.25rem; }
+    
+    /* Download & Resources */
+    .download-resources { max-width: 800px; padding: 2rem 1rem; }
+    .download-resources h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--ink); }
+    .resource-item { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.5rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; }
+    .resource-item h3 { margin: 0; color: var(--ink); font-size: 1.1rem; }
+    .resource-item .download-btn { padding: 6px 12px; font-size: 10px; }
+    
+    /* Back Link */
+    .back-link { margin-top: 2rem; }
+    .back-link a { color: var(--teal); font-weight: 500; }
+    
+    @media (max-width: 640px) {
+      .container { padding: 1rem; }
+      .section h2 { font-size: 1.3rem; }
+      .feature-item strong { font-size: 1rem; }
     }
-    .back-link a {
-      color: #3a86ff;
-      text-decoration: none;
-    }
-    .back-link a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -98,7 +98,7 @@
     <div class="highlight">
       <strong>Moneta</strong> is a private, offline-first personal finance app built from an Excel workbook, with password-protected accounts, encrypted cross-device cloud sync, and private Excel-like workspaces.
     </div>
-
+    
     <div class="section">
       <h2>Who Uses Moneta</h2>
       <p>Moneta is designed for people who want full control over their financial data:</p>
@@ -110,77 +110,60 @@
         <li><strong>Small business owners</strong> tracking personal and project finances</li>
       </ul>
     </div>
-
+    
     <div class="section">
       <h2>How to Get Started</h2>
       <p>You can use Moneta in three ways:</p>
-      
       <h3>1. Windows Desktop App</h3>
       <p>Download the portable version, extract the folder, and run <code>Moneta.exe</code>.</p>
-      <pre>dist\Moneta-win32-x64\Moneta.exe</pre>
+      <pre>dist\\Moneta-win32-x64\\Moneta.exe</pre>
       <p><strong>Features:</strong> Native desktop with automatic updates, file dialogs, and system tray support.</p>
       
       <h3>2. Web Version</h3>
-      <p>Download <code>Moneta.html</code> and open it in any modern browser (Chrome, Edge, Firefox).</p>
-      <p><strong>No installation required</strong> - just double-click the HTML file.</p>
+      <p>Open <code>app.html</code> in any modern browser (Chrome, Edge, Firefox). No installation required.</p>
       
       <h3>3. Android App</h3>
-      <p>Download <code>Moneta-debug.apk</code>, allow "install unknown apps" for your file manager, and install.</p>
-      <p>Sign in with the same username/password and your ledger syncs automatically.</p>
+      <p>Download <code>Moneta-debug.apk</code>, allow "install unknown apps", and install. Sign in with same credentials.</p>
     </div>
-
+    
     <div class="section">
       <h2>Key Features</h2>
       <div class="feature-list">
-        <div class="feature-item">
-          <strong>Offline First</strong>
-          <p>No account with a company. No server to manage.</p>
-        </div>
-        <div class="feature-item">
-          <strong>Encrypted Sync</strong>
-          <p>End-to-end encryption with your password as the key.</p>
-        </div>
-        <div class="feature-item">
-          <strong>Dual View</strong>
-          <p>Form view for data entry, spreadsheet view for viewing/editing.</p>
-        </div>
-        <div class="feature-item">
-          <strong>Auto Calculations</strong>
-          <p>Automatic running balances, savings, net worth calculations.</p>
-        </div>
-        <div class="feature-item">
-          <strong>Import Excel</strong>
-          <p>Import .xlsx and .csv files with automatic column mapping.</p>
-        </div>
-        <div class="feature-item">
-          <strong>Private Sheets</strong>
-          <p>Excel-like workspaces for projects, events, and budgets.</p>
-        </div>
+        <div class="feature-item"><strong>Offline First</strong><p>No account with a company. No server to manage.</p></div>
+        <div class="feature-item"><strong>Encrypted Sync</strong><p>End-to-end encryption with your password as the key.</p></div>
+        <div class="feature-item"><strong>Dual View</strong><p>Form view for data entry, spreadsheet view for viewing/editing.</p></div>
+        <div class="feature-item"><strong>Auto Calculations</strong><p>Automatic running balances, savings, net worth calculations.</p></div>
+        <div class="feature-item"><strong>Import Excel</strong><p>Import .xlsx and .csv files with automatic column mapping.</p></div>
+        <div class="feature-item"><strong>Private Sheets</strong><p>Excel-like workspaces for projects, events, and budgets.</p></div>
       </div>
     </div>
-
+    
     <div class="section">
       <h2>Account System</h2>
-      <p>The app uses username/password authentication:</p>
-      <ul>
-        <li><strong>Admin account</strong> - A sample account with demonstration financial data to show you how the app works</li>
-        <li><strong>New accounts</strong> - Start with a clean slate, no preset values</li>
-        <li><strong>Password hashing</strong> - PBKDF2-SHA256, stored securely</li>
-        <li><strong>Cross-device sync</strong> - Same credentials work on all devices</li>
-      </ul>
+      <div class="account-system">
+        <p>The app uses username/password authentication:</p>
+        <ul>
+          <li><strong>Admin account</strong> - A sample account with demonstration financial data</li>
+          <li><strong>New accounts</strong> - Start with a clean slate, no preset values</li>
+          <li><strong>Password hashing</strong> - PBKDF2-SHA256, stored securely</li>
+          <li><strong>Cross-device sync</strong> - Same credentials work on all devices</li>
+        </ul>
+      </div>
     </div>
-
+    
     <div class="section">
       <h2>Web App Architecture</h2>
-      <p>Moneta's web version is built as a single HTML file (<code>Moneta.html</code>) that loads JavaScript modules from the <code>assets/</code> folder:</p>
-      <ul>
-        <li><strong>Frontend:</strong> Pure JavaScript, no frameworks, self-contained</li>
-        <li><strong>Storage:</strong> Browser localStorage for offline data</li>
-        <li><strong>Sync:</strong> Supabase for encrypted cloud backup</li>
-        <li><li><strong>Exports:</strong> XLSX via SheetJS for Excel compatibility</li>
-      </ul>
+      <div class="web-architecture">
+        <p>Moneta's web version is built as a single HTML file that loads JavaScript modules from the <code>assets/</code> folder:</p>
+        <ul>
+          <li><strong>Frontend:</strong> Pure JavaScript, no frameworks, self-contained</li>
+          <li><strong>Storage:</strong> Browser localStorage for offline data</li>
+          <li><strong>Sync:</strong> Supabase for encrypted cloud backup</li>
+          <li><strong>Exports:</strong> XLSX via SheetJS for Excel compatibility</li>
+        </ul>
+      </div>
     </div>
-
+    
     <div class="section">
       <h2>Cloud Sync</h2>
       <p>Your ledger is encrypted before it leaves your device:</p>
@@ -191,17 +174,25 @@
         <li>Works on phone, laptop, and any device with the app</li>
       </ul>
     </div>
-
-    <div class="section">
+    
+    <div class="download-resources">
       <h2>Download & Resources</h2>
-      <div class="feature-list">
-        <div class="feature-item" style="grid-column: span 2;">
-          <a href="https://github.com/stackpillar/moneta" class="btn btn-primary" style="display: inline;">GitHub Repository</a>
+      <div class="resource-item">
+        <div>
+          <h3>GitHub Repository</h3>
           <p>View source code, report issues, and get the latest releases</p>
         </div>
+        <a href="https://github.com/stackpillar/moneta" class="download-btn">GitHub</a>
+      </div>
+      <div class="resource-item">
+        <div>
+          <h3>Release Downloads</h3>
+          <p>Windows .exe, Android APK, and Web version</p>
+        </div>
+        <a href="https://github.com/stackpillar/moneta/releases" class="download-btn">Releases</a>
       </div>
     </div>
-
+    
     <div class="back-link">
       <a href="index.html">← Back to Home</a>
     </div>
