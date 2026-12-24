@@ -259,13 +259,21 @@ nav.links a.active{color:var(--teal-d)}
   summary{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
+/* real-example showcase */
+.ex-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ex-kpis .kpi b{font-size:15px}
+.ex-kpi-note{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.ex-head{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--teal-d);font-weight:800}
+.goal-track2{height:10px;border-radius:999px;background:#EEF2F7;overflow:hidden;margin:8px 0 6px}
+.goal-fill2{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--green))}
+@media(max-width:600px){.ex-kpis .kpi b{font-size:13.5px}}
 </style>
 </head>
 <body>
 <header class="nav"><div class="wrap nav-in">
   <a class="brand" href="./"><img src="assets/logo.png" alt="Moneta logo"><span>Moneta<small>Personal finance</small></span></a>
   <nav class="links" aria-label="Primary">
-    <a href="features.html">Features</a><a href="features.html#showcase">Tour</a><a href="features.html#how">How it works</a><a href="download.html">Download</a><a href="faq.html">FAQ</a><a href="about.html">About</a>
+    <a href="features.html">Features</a><a href="features.html#showcase">Tour</a><a href="index.html#examples">Examples</a><a href="features.html#how">How it works</a><a href="download.html">Download</a><a href="faq.html">FAQ</a><a href="about.html">About</a>
   </nav>
   <div class="nav-cta" style="margin-left:auto">
     <a class="btn btn-p" href="app.html">Open web app</a>
@@ -273,7 +281,7 @@ nav.links a.active{color:var(--teal-d)}
   <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="mMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
 <div class="wrap m-menu" id="mMenu" hidden>
-  <a href="features.html">Features</a><a href="features.html#showcase">Tour</a><a href="features.html#how">How it works</a><a href="download.html">Download</a><a href="faq.html">FAQ</a><a href="about.html">About</a>
+  <a href="features.html">Features</a><a href="features.html#showcase">Tour</a><a href="index.html#examples">Examples</a><a href="features.html#how">How it works</a><a href="download.html">Download</a><a href="faq.html">FAQ</a><a href="about.html">About</a>
 </div>
 </header>
 
@@ -340,6 +348,161 @@ nav.links a.active{color:var(--teal-d)}
 </div>
 
 
+<!-- REAL EXAMPLES -->
+<section class="block wrap" id="examples">
+  <div class="showcase">
+    <span class="sec-label" style="color:#5EEAD4">Real example</span>
+    <h2>A real month in Moneta — anonymized</h2>
+    <p class="sub">Built from actual usage, with names, username and banks changed and amounts converted to USD. Meet <b style="color:#fff">Jordan V.</b> (<b style="color:#fff">@jordanvale</b>) — savings goal halfway there, two budgets over limit, and seven overdue loans to chase.</p>
+    <div class="tabs" role="tablist" aria-label="Example screens">
+      <button class="tab-btn on" data-tab="ex-today" role="tab" aria-selected="true">Today</button>
+      <button class="tab-btn" data-tab="ex-budgets" role="tab" aria-selected="false">Budgets</button>
+      <button class="tab-btn" data-tab="ex-loans" role="tab" aria-selected="false">Loans</button>
+      <button class="tab-btn" data-tab="ex-flow" role="tab" aria-selected="false">Income &amp; spending</button>
+      <button class="tab-btn" data-tab="ex-trends" role="tab" aria-selected="false">Trends</button>
+      <button class="tab-btn" data-tab="ex-settings" role="tab" aria-selected="false">Settings &amp; sync</button>
+    </div>
+
+    <div class="tab-panel on" id="ex-today">
+      <div><h3>Good morning, Jordan V.</h3><p>One dashboard answers “how am I doing?” — net worth, savings, this month's income and spending, and anything overdue, all updating by themselves.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Net worth moved +$629 this month — shown automatically</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Savings goal at 53.9%, with 25% and 50% milestones ticked off</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>7 overdue loans flagged before they grow — $148 outstanding</li>
+      </ul></div>
+      <div class="mini-sheet">
+        <div class="ex-head">Overview · 24 December 2026</div>
+        <h4 style="margin:4px 0 10px">Today — Jordan V.</h4>
+        <div class="ex-kpis">
+          <div class="kpi dark"><small>Net worth</small><b>$4,046</b><span class="ex-kpi-note" style="color:rgba(255,255,255,.7)">+$629 this month</span></div>
+          <div class="kpi"><small>Savings balance</small><b>$2,089</b><span class="ex-kpi-note">7.5 months of spending covered</span></div>
+          <div class="kpi"><small>Income · this month</small><b>$898</b><span class="ex-kpi-note" style="color:#C93A3F">14.4% vs last month</span></div>
+          <div class="kpi"><small>Spending · this month</small><b>$223</b><span class="ex-kpi-note" style="color:#1E7F4A">69.8% vs last month</span></div>
+          <div class="kpi"><small>Net this month</small><b>$675</b><span class="ex-kpi-note">Savings rate 75.2%</span></div>
+          <div class="kpi"><small>Overdue loans</small><b>7</b><span class="ex-kpi-note" style="color:#C93A3F">$148 overdue to me</span></div>
+        </div>
+        <strong style="font-size:13px">Savings goal — $2,089 of $3,876 <span style="color:var(--muted);font-weight:500">(53.9%)</span></strong>
+        <div class="goal-track2"><div class="goal-fill2" style="width:54%"></div></div>
+        <span class="ex-kpi-note">Still to go: <b>$1,787</b> · 25% and 50% milestones reached · assets &amp; loans explain the $1,957 gap to net worth</span>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="ex-budgets">
+      <div><h3>Budgets that tell you when they're blown</h3><p>Every category has a limit. Green means room to spare, amber means nearly there, red means over — no spreadsheets to maintain.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Transport and Personal Care are over — flagged instantly</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Rent &amp; utilities exactly on limit, $0 left</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Health checks: essentials covered, last income 4 days ago</li>
+      </ul></div>
+      <div class="mini-sheet">
+        <div class="ex-head">This month against budget</div>
+        <h4 style="margin:4px 0 12px">2 of 11 limits are already past</h4>
+        <div style="display:flex;flex-direction:column;gap:12px;font-size:13px">
+          <div><strong>Food &amp; groceries — $18</strong> <span style="color:var(--muted)">of $54</span><div class="budget-track"><div class="budget-fill" style="width:33%"></div></div><span class="ex-kpi-note">$36 left · 67% of the limit still spare</span></div>
+          <div><strong>Transport — $12</strong> <span style="color:var(--muted)">of $4</span><div class="budget-track"><div class="budget-fill" style="width:100%;background:var(--red)"></div></div><span class="ex-kpi-note" style="color:#C93A3F">Over by $8</span></div>
+          <div><strong>Rent &amp; utilities — $50</strong> <span style="color:var(--muted)">of $50</span><div class="budget-track"><div class="budget-fill" style="width:100%;background:var(--orange)"></div></div><span class="ex-kpi-note">$0 left · 0% of the limit still spare</span></div>
+          <div><strong>Personal care — $56</strong> <span style="color:var(--muted)">of $23</span><div class="budget-track"><div class="budget-fill" style="width:100%;background:var(--red)"></div></div><span class="ex-kpi-note" style="color:#C93A3F">Over by $33</span></div>
+          <div><strong>Family support — $12</strong> <span style="color:var(--muted)">of $16</span><div class="budget-track"><div class="budget-fill" style="width:75%"></div></div><span class="ex-kpi-note">$3 left · 22% of the limit still spare</span></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">
+          <span class="live"><i></i>Essentials covered</span><span class="live"><i></i>Income 4 days ago</span><span class="live"><i></i>Spent since: $26</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="ex-loans">
+      <div><h3>Loans: who owes you, and when they'll clear</h3><p>Money lent to friends and family, tracked properly. Balances, due dates and repayments calculate themselves — including a projection of when you'll be clear.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>$970 owed to Jordan across 11 open loans; $0 owed by them</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>At the pace of 18 already-cleared loans: all clear by Dec 2028</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>$47 due in the next 7 days — you see it coming</li>
+      </ul></div>
+      <div class="mini-sheet">
+        <div class="ex-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="kpi"><small>Owed to me</small><b>$970</b><span class="ex-kpi-note">11 open loans</span></div>
+          <div class="kpi"><small>Overdue</small><b>7</b><span class="ex-kpi-note" style="color:#C93A3F">$148 outstanding</span></div>
+          <div class="kpi"><small>Due in 7 days</small><b>$47</b><span class="ex-kpi-note">2 loans coming up</span></div>
+        </div>
+        <table><tr><th>Person</th><th>Type</th><th style="text-align:right">Balance</th><th style="text-align:right">Clears</th></tr>
+        <tr><td>Sarah Linden<br><span style="color:#C93A3F;font-size:11px">Overdue</span></td><td>I lent</td><td style="text-align:right">$70</td><td style="text-align:right">Mar 2027</td></tr>
+        <tr><td>Tom Becker<br><span style="color:#C93A3F;font-size:11px">Overdue</span></td><td>I lent</td><td style="text-align:right">$24</td><td style="text-align:right">Jan 2027</td></tr>
+        <tr><td>Priya Shah<br><span style="color:var(--muted);font-size:11px">Open</span></td><td>I lent</td><td style="text-align:right">$775</td><td style="text-align:right">Dec 2028</td></tr>
+        <tr><td>Lucas Meyer<br><span style="color:#C93A3F;font-size:11px">Overdue</span></td><td>I lent</td><td style="text-align:right">$8</td><td style="text-align:right">Jan 2027</td></tr></table>
+        <span class="ex-kpi-note">Repayment pace from cleared loans: $52/mo · $47 due within 7 days</span>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="ex-flow">
+      <div><h3>Money in, money out — a proper ledger</h3><p>Income and spending ledgers with search, filters and month-by-month subtotals. 23 income entries and 80 spending entries this year, all in one place.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>$3,640 of income this year — $898 of it in December alone</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>$1,658 spent this year, averaging just $21 per entry</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Export either ledger to CSV in one click</li>
+      </ul></div>
+      <div class="mini-sheet">
+        <div class="ex-kpis">
+          <div class="kpi dark"><small>Total income · 2026</small><b>$3,640</b><span class="ex-kpi-note" style="color:rgba(255,255,255,.7)">23 entries logged</span></div>
+          <div class="kpi"><small>Total spent · 2026</small><b>$1,658</b><span class="ex-kpi-note">80 entries logged</span></div>
+          <div class="kpi"><small>Average income entry</small><b>$158</b><span class="ex-kpi-note">Across all income</span></div>
+          <div class="kpi"><small>Average spending entry</small><b>$21</b><span class="ex-kpi-note">Across all spending</span></div>
+        </div>
+        <div class="ex-head" style="margin-top:6px">Income ledger · December 2026 — $898</div>
+        <table><tr><th>Date</th><th>Source</th><th>Received into</th><th style="text-align:right">Amount</th></tr>
+        <tr><td>20 Dec</td><td>Freelance</td><td>Everyday checking</td><td style="text-align:right;color:#1E7F4A;font-weight:700">+$62</td></tr>
+        <tr><td>16 Dec</td><td>Freelance</td><td>Savings account</td><td style="text-align:right;color:#1E7F4A;font-weight:700">+$367</td></tr></table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="ex-trends">
+      <div><h3>Trends: the same ledger, three sizes</h3><p>Month by month, day by day, year by year. December's daily rhythm shows exactly when the big income landed — and how flat spending stayed afterwards.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Running net line: every entry updates the balance instantly</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>$16 average per spending day, across 14 days</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>CSV export for any range you pick</li>
+      </ul></div>
+      <div class="mini-sheet">
+        <div class="ex-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="kpi"><small>Income · Dec</small><b>$898</b></div>
+          <div class="kpi"><small>Spending · Dec</small><b>$223</b></div>
+          <div class="kpi"><small>Net · Dec</small><b>$675</b></div>
+        </div>
+        <strong style="font-size:13px">Daily rhythm — December 2026</strong>
+        <span class="ex-kpi-note" style="display:block;margin-bottom:6px">Spending bars with the running net line</span>
+        <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Line chart of the running monthly balance rising to about 675 dollars, with small orange spending bars" style="color:var(--ink)">
+          <g fill="#F2994A"><rect x="22" y="132" width="7" height="10"/><rect x="48" y="128" width="7" height="14"/><rect x="86" y="124" width="7" height="18"/><rect x="112" y="130" width="7" height="12"/><rect x="150" y="126" width="7" height="16"/><rect x="188" y="132" width="7" height="10"/><rect x="226" y="128" width="7" height="14"/><rect x="264" y="134" width="7" height="8"/><rect x="302" y="130" width="7" height="12"/></g>
+          <path d="M14 140 L40 96 L66 66 L92 66 L118 74 L144 70 L170 86 L196 82 L222 40 L248 34 L274 36 L300 36 L312 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          <g fill="var(--surface)" stroke="currentColor" stroke-width="2"><circle cx="66" cy="66" r="3.5"/><circle cx="170" cy="86" r="3.5"/><circle cx="222" cy="40" r="3.5"/><circle cx="300" cy="36" r="3.5"/></g>
+          <text x="8" y="36" font-size="9" fill="var(--muted)">$675</text><text x="8" y="92" font-size="9" fill="var(--muted)">$375</text><text x="8" y="145" font-size="9" fill="var(--muted)">$0</text>
+        </svg>
+        <span class="ex-kpi-note">Net this month: <b>$675</b> · average spending day: <b>$16</b></span>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="ex-settings">
+      <div><h3>Your account, your vault, your rules</h3><p>Settings flow through the whole app. The cloud vault is encrypted before it leaves the device — the key comes from your password and never leaves this device.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>@jordanvale — one sign-in, same on every device</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Auto-lock when idle, amount masking, one-tap sign-out</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Nothing readable is stored on the server — ever</li>
+      </ul></div>
+      <div class="mini-sheet">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <span style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--navy),var(--teal));color:#fff;display:grid;place-items:center;font-weight:800">JV</span>
+          <span><strong style="display:block">jordanvale</strong><span class="ex-kpi-note">@jordanvale · the same sign-in works on your other devices</span></span>
+        </div>
+        <div class="ex-kpis">
+          <div class="kpi"><small>Vault</small><b>Private</b><span class="ex-kpi-note">AES-256-GCM</span></div>
+          <div class="kpi"><small>Status</small><b>Idle</b><span class="ex-kpi-note">All saved</span></div>
+          <div class="kpi"><small>Last sync</small><b>1 Dec 2026</b><span class="ex-kpi-note">Checked on launch &amp; when back online</span></div>
+          <div class="kpi"><small>Vault ID</small><b>7BDA4318…</b><span class="ex-kpi-note">Key derived from password</span></div>
+        </div>
+        <span class="ex-kpi-note">Edits push about a second after you make them. The server only ever stores ciphertext — without the password, the cloud copy cannot be opened. That is what makes it private.</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
 <section class="block wrap">
   <div class="split">
     <div>
@@ -374,7 +537,7 @@ nav.links a.active{color:var(--teal-d)}
   <div class="foot-grid">
     <div><a class="brand" href="./"><img src="assets/logo.png" alt="Moneta logo"><span>Moneta<small>Personal finance</small></span></a>
     <p>A private, offline-first personal finance app with encrypted sync and Excel-like workspaces.</p></div>
-    <div><h4>Product</h4><ul><li><a href="features.html">Features</a></li><li><a href="features.html#showcase">Tour</a></li><li><a href="download.html">Download</a></li><li><a href="app.html">Web app</a></li></ul></div>
+    <div><h4>Product</h4><ul><li><a href="features.html">Features</a></li><li><a href="features.html#showcase">Tour</a><a href="index.html#examples">Examples</a></li><li><a href="download.html">Download</a></li><li><a href="app.html">Web app</a></li></ul></div>
     <div><h4>Learn</h4><ul><li><a href="about.html">About Moneta</a></li><li><a href="about.html#started">Getting started</a></li><li><a href="faq.html">FAQ</a></li></ul></div>
     <div><h4>Get Moneta</h4><ul><li><a href="https://github.com/stackpillar/moneta/releases/download/v2.0.5/Moneta-win64-portable.zip">Download for Windows</a></li><li><a href="https://github.com/stackpillar/moneta/releases/download/v2.0.5/Moneta-debug.apk">Android APK</a></li><li><a href="app.html">Web app</a></li></ul></div>
   </div>
