@@ -267,19 +267,20 @@ nav.links a.active{color:var(--teal-d)}
 .goal-track2{height:10px;border-radius:999px;background:#EEF2F7;overflow:hidden;margin:8px 0 6px}
 .goal-fill2{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--green))}
 @media(max-width:600px){.ex-kpis .kpi b{font-size:13.5px}}
-/* examples: white presentation like the app screens, in both colour schemes */
+/* examples: mixed light/dark — navy section, white app panels with sidebar strip */
 #examples{--surface:#FFFFFF;--surface2:#F8FAFC;--ink:#142033;--muted:#66788C;--line:#E3EAF2;--teal-soft:#E4F7F5}
-#examples .showcase{background:#FFFFFF;color:#142033;border:1px solid #E3EAF2;box-shadow:var(--shadow)}
-#examples .mini-sheet{background:#FFFFFF;color:#142033}
-#examples .showcase::before{display:none}
-#examples .sec-label{color:var(--teal-d)}
-#examples .sub{color:var(--muted)}
-#examples .tab-btn{border-color:var(--line);background:var(--surface2);color:var(--muted)}
+#examples .showcase{background:linear-gradient(155deg,#0C1928 0%,#12263F 52%,#0B3B3F 100%);color:#fff;border:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow-lg)}
+#examples .sec-label{color:#5EEAD4}
+#examples .sub{color:#9FB3C8}
+#examples .sub b{color:#fff}
+#examples .tab-btn{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#C7D5E4}
 #examples .tab-btn.on{background:var(--teal);border-color:var(--teal);color:#fff}
-#examples .tab-panel p{color:var(--muted)}
-#examples .tab-panel li{color:var(--ink)}
-#examples .tab-panel li svg{color:var(--teal-d)}
-#examples .mini-sheet{border:1px solid var(--line)}
+#examples .tab-panel p{color:#9FB3C8}
+#examples .tab-panel li{color:#E8EFF6}
+#examples .tab-panel li svg{color:#2DD4BF}
+#examples .mini-sheet{background:#FFFFFF;color:#142033;border:1px solid var(--line);position:relative;padding-left:104px}
+#examples .mini-sheet::before{content:"Moneta";position:absolute;left:0;top:0;bottom:0;width:88px;background:linear-gradient(180deg,#0F1D2E,#0C1928);border-radius:16px 0 0 16px;color:#fff;font-weight:800;font-size:13px;padding:16px 12px;box-sizing:border-box}
+@media(max-width:600px){#examples .mini-sheet{padding:14px}#examples .mini-sheet::before{display:none}}
 </style>
 </head>
 <body>
