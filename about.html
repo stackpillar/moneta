@@ -4,58 +4,207 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#001827">
-  <title>About Moneta · Personal finance</title>
-  <meta name="description" content="About Moneta - A privacy-first personal finance tracker with offline support and encrypted cloud sync.">
+  <title>About Moneta - Personal Finance App</title>
+  <meta name="description" content="About Moneta - A private, offline-first personal finance app built from Excel with encrypted cloud sync."">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #001827 0%, #002d49 100%);
+      color: #e6e6e6;
+      min-height: 100vh;
+    }
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+    h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 1.5rem; color: #ffffff; }
+    h2 { font-size: 1.5rem; font-weight: 600; margin: 2rem 0 1rem; color: #ffffff; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; }
+    p { line-height: 1.6; color: #aaa; margin: 0 0 1rem; }
+    code {
+      background: rgba(255,255,255,0.1);
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+    }
+    pre {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    ul { padding-left: 1.5rem; }
+    li { margin: 0.5rem 0; color: #aaa; }
+    .btn {
+      display: inline-block;
+      padding: 0.85rem 1.8rem;
+      margin: 0.5rem;
+      border: none;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #3a86ff, #6a4cff);
+      color: white;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(58, 134, 255, 0.4);
+    }
+    .section { margin-bottom: 2.5rem; }
+    .highlight {
+      background: rgba(58, 134, 255, 0.15);
+      border-left: 4px solid #3a86ff;
+      padding: 1rem;
+      margin: 1rem 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .feature-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .feature-item {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 1rem;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .feature-item strong { color: #ffffff; }
+    .feature-item p { color: #888; font-size: 0.9rem; margin: 0.5rem 0 0; }
+    .back-link {
+      margin-top: 2rem;
+      display: inline-block;
+    }
+    .back-link a {
+      color: #3a86ff;
+      text-decoration: none;
+    }
+    .back-link a:hover { text-decoration: underline; }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
-  <div id="modalRoot"></div>
-  <div id="toastRoot"></div>
-  <div id="notifyRoot" aria-live="polite" aria-label="Notifications"></div>
+  <div class="container">
+    <h1>About Moneta</h1>
+    
+    <div class="highlight">
+      <strong>Moneta</strong> is a private, offline-first personal finance app built from an Excel workbook, with password-protected accounts, encrypted cross-device cloud sync, and private Excel-like workspaces.
+    </div>
 
-  <script src="assets/cloud.js"></script>
-  <script src="assets/seed.js"></script>
-  <script src="assets/utils.js"></script>
-  <script src="assets/constants.js"></script>
-  <script src="assets/lock.js"></script>
-  <script src="assets/store.js"></script>
-  <script src="assets/charts.js"></script>
-  <script src="assets/icons.js"></script>
-  <script src="assets/xlsx.js"></script>
-  <script src="assets/sync.js"></script>
-  <script src="assets/auth.js"></script>
-  <script src="assets/ui.js"></script>
-  <script src="assets/onboarding.js"></script>
-  <script src="assets/import.js"></script>
-  <script src="assets/xlsx-export.js"></script>
-  <script src="assets/projects.js"></script>
-  <script src="assets/formula.js"></script>
-  <script src="assets/pages-common.js"></script>
-  <script src="assets/pages-main.js"></script>
-  <script src="assets/pages-commitments.js"></script>
-  <script src="assets/pages-insights.js"></script>
-  <script src="assets/pages-settings.js"></script>
-  <script src="assets/pages-flow.js"></script>
-  <script src="assets/i18n-auto.js"></script>
-  <script src="assets/i18n.js"></script>
-  <script src="assets/print.js"></script>
-  <script src="assets/walkthrough.js"></script>
-  <script src="assets/countries.js"></script>
-  <script src="assets/currency.js"></script>
-  <script src="assets/rates.js"></script>
-  <script src="assets/forex.js"></script>
-  <script src="assets/notify.js"></script>
-  <script src="assets/biometric.js"></script>
-  <script src="assets/privacy.js"></script>
-  <script src="assets/back.js"></script>
-  <script src="assets/recurring.js"></script>
-  <script src="assets/palette.js"></script>
-  <script src="assets/workbook.js"></script>
-  <script src="assets/app-updater.js"></script>
-  <script src="assets/analysis.js"></script>
-  <script src="assets/app.js"></script>
+    <div class="section">
+      <h2>Who Uses Moneta</h2>
+      <p>Moneta is designed for people who want full control over their financial data:</p>
+      <ul>
+        <li><strong>Privacy-focused</strong> users who don't want their data on company servers</li>
+        <li><strong>Offline users</strong> who want to track finances without internet</li>
+        <li><strong>Multi-device users</strong> who need sync between laptop and phone</li>
+        <li><strong>Excel users</strong> who want a modern interface for their spreadsheets</li>
+        <li><strong>Small business owners</strong> tracking personal and project finances</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>How to Get Started</h2>
+      <p>You can use Moneta in three ways:</p>
+      
+      <h3>1. Windows Desktop App</h3>
+      <p>Download the portable version, extract the folder, and run <code>Moneta.exe</code>.</p>
+      <pre>dist\Moneta-win32-x64\Moneta.exe</pre>
+      <p><strong>Features:</strong> Native desktop with automatic updates, file dialogs, and system tray support.</p>
+      
+      <h3>2. Web Version</h3>
+      <p>Download <code>Moneta.html</code> and open it in any modern browser (Chrome, Edge, Firefox).</p>
+      <p><strong>No installation required</strong> - just double-click the HTML file.</p>
+      
+      <h3>3. Android App</h3>
+      <p>Download <code>Moneta-debug.apk</code>, allow "install unknown apps" for your file manager, and install.</p>
+      <p>Sign in with the same username/password and your ledger syncs automatically.</p>
+    </div>
+
+    <div class="section">
+      <h2>Key Features</h2>
+      <div class="feature-list">
+        <div class="feature-item">
+          <strong>Offline First</strong>
+          <p>No account with a company. No server to manage.</p>
+        </div>
+        <div class="feature-item">
+          <strong>Encrypted Sync</strong>
+          <p>End-to-end encryption with your password as the key.</p>
+        </div>
+        <div class="feature-item">
+          <strong>Dual View</strong>
+          <p>Form view for data entry, spreadsheet view for viewing/editing.</p>
+        </div>
+        <div class="feature-item">
+          <strong>Auto Calculations</strong>
+          <p>Automatic running balances, savings, net worth calculations.</p>
+        </div>
+        <div class="feature-item">
+          <strong>Import Excel</strong>
+          <p>Import .xlsx and .csv files with automatic column mapping.</p>
+        </div>
+        <div class="feature-item">
+          <strong>Private Sheets</strong>
+          <p>Excel-like workspaces for projects, events, and budgets.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Account System</h2>
+      <p>The app uses username/password authentication:</p>
+      <ul>
+        <li><strong>Admin account</strong> - A sample account with demonstration financial data to show you how the app works</li>
+        <li><strong>New accounts</strong> - Start with a clean slate, no preset values</li>
+        <li><strong>Password hashing</strong> - PBKDF2-SHA256, stored securely</li>
+        <li><strong>Cross-device sync</strong> - Same credentials work on all devices</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>Web App Architecture</h2>
+      <p>Moneta's web version is built as a single HTML file (<code>Moneta.html</code>) that loads JavaScript modules from the <code>assets/</code> folder:</p>
+      <ul>
+        <li><strong>Frontend:</strong> Pure JavaScript, no frameworks, self-contained</li>
+        <li><strong>Storage:</strong> Browser localStorage for offline data</li>
+        <li><strong>Sync:</strong> Supabase for encrypted cloud backup</li>
+        <li><li><strong>Exports:</strong> XLSX via SheetJS for Excel compatibility</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>Cloud Sync</h2>
+      <p>Your ledger is encrypted before it leaves your device:</p>
+      <ul>
+        <li>Encryption key derived from your password (PBKDF2-SHA256)</li>
+        <li>Server stores only ciphertext - no one can read your data</li>
+        <li>Automatic push on edits, auto-sync on app start</li>
+        <li>Works on phone, laptop, and any device with the app</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>Download & Resources</h2>
+      <div class="feature-list">
+        <div class="feature-item" style="grid-column: span 2;">
+          <a href="https://github.com/stackpillar/moneta" class="btn btn-primary" style="display: inline;">GitHub Repository</a>
+          <p>View source code, report issues, and get the latest releases</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="back-link">
+      <a href="index.html">← Back to Home</a>
+    </div>
+  </div>
 </body>
 </html>
