@@ -72,6 +72,16 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
   }, { threshold: 0.1 });
   els.forEach(function (e) { ob.observe(e); });
 }
+/* Desktop: open the web app in a new tab so this page stays put. Mobile keeps same-tab. */
+var appMq = window.matchMedia('(min-width: 981px)');
+function blankAppLinks() {
+  document.querySelectorAll('a[href$="app.html"]').forEach(function (a) {
+    if (appMq.matches) { a.target = '_blank'; a.rel = 'noopener'; }
+    else { a.removeAttribute('target'); }
+  });
+}
+blankAppLinks();
+if (appMq.addEventListener) appMq.addEventListener('change', blankAppLinks);
   </script>
 </body>
 </html>
