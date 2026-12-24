@@ -348,3 +348,10 @@ h1 .grad{background:none;color:var(--teal-d);-webkit-background-clip:initial;fon
 .step .num{box-shadow:none}
 .sec-label{letter-spacing:.16em}
 header.nav{border-bottom:1px solid var(--line)}
+
+.text-link{color:var(--teal-d);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.text-link:hover{color:var(--ink)}
+.price-note{margin-top:18px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:18px 22px;display:flex;gap:8px 20px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.price-note strong{font-family:Georgia,"Times New Roman",serif;font-size:1.15rem;font-weight:600}
+.price-note span{color:var(--muted);font-size:14.5px}
+.sec-label::before{content:"";display:inline-block;width:24px;height:2px;background:var(--teal);vertical-align:middle;margin-right:10px}

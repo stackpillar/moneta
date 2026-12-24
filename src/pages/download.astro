@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { WIN_URL, APK_URL } from '../data/site';
 ---
 <Layout title="Download Moneta — Windows, Android & web" description="Download Moneta for Windows, get the Android APK, or open the web app instantly. Same account and data on every platform.">
 <main id="main">
@@ -13,12 +14,13 @@ import Layout from '../layouts/Layout.astro';
     <div class="dl">
       <span class="dic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M2.5 9.3h19M6 6.6h.01M9.4 6.6h.01M12 9.3v10.7M12 14.6h9.5"/></svg></span>
       <h3>Windows desktop</h3><p>A native app for Windows 10/11 with clipboard and file-integration touches, plus in-app update notifications.</p>
-      <a class="btn btn-s" href="https://github.com/stackpillar/moneta/releases/download/v2.0.6/Moneta-win64-portable.zip" style="justify-content:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download for Windows</a><small>v2.0.6 · Portable zip, 152 MB — extract and run Moneta.exe</small></div>
+      <a class="btn btn-s" href={WIN_URL} style="justify-content:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download for Windows</a><small>v2.0.6 · Portable zip, 152 MB — extract and run Moneta.exe</small></div>
     <div class="dl">
       <span class="dic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18h.01"/></svg></span>
       <h3>Android</h3><p>Track spending on the go and let encrypted sync keep your phone and computer in agreement.</p>
-      <a class="btn btn-s" href="https://github.com/stackpillar/moneta/releases/download/v2.0.6/Moneta-debug.apk" style="justify-content:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download APK</a><small>v2.0.6 · 6 MB · allow “install unknown apps”, then sign in</small></div>
+      <a class="btn btn-s" href={APK_URL} style="justify-content:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download APK</a><small>v2.0.6 · 6 MB · allow “install unknown apps”, then sign in</small></div>
   </div>
+  <div class="price-note"><strong>Free — every feature, every platform.</strong><span>Windows 10/11 · Android 7 or newer · any modern browser. No premium tier, no ads, nothing locked behind a paywall.</span></div>
 </section>
 
 

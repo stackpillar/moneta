@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { WIN_URL, APK_URL } from '../data/site';
 ---
 <Layout title="About Moneta — Private personal finance" description="About Moneta: who it is for, how to get started on Windows, web and Android, how accounts and encrypted sync work.">
 <main class="wrap" id="main">
@@ -25,9 +26,9 @@ import Layout from '../layouts/Layout.astro';
     <h2>Three ways to run Moneta</h2>
     <p class="sub">All three use the same account system and sync. Pick whichever fits the moment.</p>
     <div class="start-grid">
-      <div class="start"><span class="num">1</span><h3>Windows desktop</h3><p>Download the portable build (152 MB), extract the zip, and run the app. Native notifications and in-app update checks included.</p><span class="path">Moneta.exe — inside the extracted folder</span><a class="btn btn-s" href="https://github.com/stackpillar/moneta/releases/download/v2.0.6/Moneta-win64-portable.zip">Download for Windows</a></div>
+      <div class="start"><span class="num">1</span><h3>Windows desktop</h3><p>Download the portable build (152 MB), extract the zip, and run the app. Native notifications and in-app update checks included.</p><span class="path">Moneta.exe — inside the extracted folder</span><a class="btn btn-s" href={WIN_URL}>Download for Windows</a></div>
       <div class="start"><span class="num">2</span><h3>Web app</h3><p>Open the web version in any modern browser — nothing to install. Create an account and you're tracking. Data syncs with your other devices when online.</p><span class="path">app.html — just open it in your browser</span><a class="btn btn-p" href="app.html">Open the web app</a></div>
-      <div class="start"><span class="num">3</span><h3>Android</h3><p>Download the APK (6 MB), allow installs from your browser when prompted, then sign in with the same username and password.</p><span class="path">Android → “Install unknown apps” → Moneta APK</span><a class="btn btn-s" href="https://github.com/stackpillar/moneta/releases/download/v2.0.6/Moneta-debug.apk">Download APK</a></div>
+      <div class="start"><span class="num">3</span><h3>Android</h3><p>Download the APK (6 MB), allow installs from your browser when prompted, then sign in with the same username and password.</p><span class="path">Android → “Install unknown apps” → Moneta APK</span><a class="btn btn-s" href={APK_URL}>Download APK</a></div>
     </div>
   </section>
 
@@ -62,7 +63,7 @@ import Layout from '../layouts/Layout.astro';
     <h2>See it for yourself</h2>
     <p>The web app needs no installation. Create an account, import a spreadsheet, or just explore the demo data.</p>
     <a class="btn btn-w" href="app.html">Open the web app</a>
-    <a class="btn" href="https://github.com/stackpillar/moneta/releases/download/v2.0.6/Moneta-win64-portable.zip" style="margin-left:10px;border-color:rgba(255,255,255,.4);color:#fff">Download for Windows</a>
+    <a class="btn" href={WIN_URL} style="margin-left:10px;border-color:rgba(255,255,255,.4);color:#fff">Download for Windows</a>
   </div>
 </main>
 </Layout>
