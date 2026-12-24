@@ -1,12 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
 ---
-<Layout title="About Moneta — Private personal finance" description="About Moneta: who it is for, how to get started on Windows, web and Android, how accounts, encrypted sync and Excel-like workbooks work.">
+<Layout title="About Moneta — Private personal finance" description="About Moneta: who it is for, how to get started on Windows, web and Android, how accounts and encrypted sync work.">
 <main class="wrap" id="main">
   <div class="hero-band">
     <span class="sec-label" style="color:#5EEAD4">About Moneta</span>
     <h1>A finance app built from a spreadsheet — <span class="grad">owned by you.</span></h1>
-    <p>Moneta began as an Excel workbook and grew into a full personal-finance workspace: password-protected accounts, Excel-like sheets, automatic calculations, and encrypted sync between your devices. No company account, no ads, no trackers.</p>
+    <p>Moneta is a personal-finance workspace for everyday money: track what comes in and goes out, set budgets, follow loans and goals, and keep it all in sync between your devices. No company account, no ads, no trackers.</p>
     <div class="pills"><span class="pill">Offline-first</span><span class="pill">End-to-end encrypted sync</span><span class="pill">Windows · Android · Web</span><span class="pill">15+ languages</span></div>
   </div>
 
@@ -15,7 +15,7 @@ import Layout from '../layouts/Layout.astro';
     <h2>Made for people who want control of their numbers</h2>
     <div class="cards">
       <div class="card"><h3>Privacy-first trackers</h3><p>If you don't want your salary, debts and spending habits sitting on a company's server, Moneta is built for you. Data lives on your devices; sync stores only ciphertext.</p></div>
-      <div class="card"><h3>Spreadsheet people</h3><p>Still living in Excel? Import your workbook, keep the grid you're comfortable with, and get dashboards, recurring entries and reminders on top.</p></div>
+      <div class="card"><h3>Busy households</h3><p>Income, bills, school fees, loans between relatives — the everyday money that usually lives in scattered notebooks and chat messages, in one calm place.</p></div>
       <div class="card"><h3>Multi-device households</h3><p>Enter a bill on your phone, reconcile it on your laptop. One account, automatic encrypted sync, and nothing to configure.</p></div>
     </div>
   </section>
@@ -35,12 +35,12 @@ import Layout from '../layouts/Layout.astro';
     <span class="sec-label">Under the hood</span>
     <h2>How Moneta works</h2>
     <table class="spec">
-      <tr><th>Accounts</th><td><b>Username + password, stored locally.</b> Passwords are hashed with PBKDF2-SHA256. The demo <code>admin</code> account ships with sample data; new accounts start empty.</td></tr>
+      <tr><th>Accounts</th><td><b>One account, every device.</b> Sign in with a username and password on web, Windows and Android — your data follows you, encrypted before it syncs.</td></tr>
       <tr><th>Storage</th><td><b>On-device first.</b> Your ledger lives in local storage on each device. Everything works offline; sync is a background layer, never a requirement.</td></tr>
       <tr><th>Cloud sync</th><td><b>Encrypted before upload.</b> The encryption key is derived from your password, so the server only ever holds ciphertext. Pushes happen on edit; pulls happen on launch.</td></tr>
-      <tr><th>Workbooks</th><td><b>Excel-like sheets, privately.</b> Create project/event/budget sheets with formulas, import <code>.xlsx</code>/<code>.csv</code> with automatic column mapping, and export back to Excel.</td></tr>
+      <tr><th>Budgets &amp; goals</th><td><b>Limits that keep spending honest.</b> Set a monthly limit per category and a savings target — Moneta tracks both and flags it when a limit is passed.</td></tr>
       <tr><th>Recurring &amp; alerts</th><td><b>Commitments and notifications.</b> Scheduled entries sync across devices and feed due-soon warnings so bills never arrive as a surprise.</td></tr>
-      <tr><th>Privacy guards</th><td><b>Automatic lock &amp; amount mask.</b> After 5 minutes idle Moneta warns, then locks behind your password. One tap can blur every figure on screen.</td></tr>
+      <tr><th>Privacy</th><td><b>Your data stays yours.</b> Everything works offline on your device. Sync is optional and encrypted end to end — the server can never read your ledger. No ads, no trackers.</td></tr>
       <tr><th>Languages</th><td><b>15+ interface languages</b> with automatic detection, locale-aware dates, numbers and currencies, and multi-currency accounts with live rates.</td></tr>
     </table>
   </section>
@@ -51,10 +51,10 @@ import Layout from '../layouts/Layout.astro';
     <div class="cards">
       <div class="card"><h3>Offline first</h3><p>No server to run and no company account. Moneta works in a browser tab, on your desktop, or on your phone — connection or not.</p></div>
       <div class="card"><h3>Automatic calculations</h3><p>Running balances, savings rates, net worth, budget bars and cash-flow charts rebuild themselves with every entry.</p></div>
-      <div class="card"><h3>Dual view everywhere</h3><p>Quick-entry forms for your phone, spreadsheet grids for your laptop. Same underlying data, two comfortable shapes.</p></div>
+      <div class="card"><h3>Loans &amp; goals</h3><p>Track money you've lent and borrowed with due dates, and watch savings goals fill up toward their target.</p></div>
       <div class="card"><h3>Encrypted cross-device sync</h3><p>One sign-in across Windows, Android and web. Your password derives the key; the server never sees plaintext.</p></div>
       <div class="card"><h3>Insights &amp; budgets</h3><p>Spending breakdowns, per-category budgets with warnings, goal cards, and row-level analysis of any selection.</p></div>
-      <div class="card"><h3>Built to export</h3><p>Your data is never trapped. Export ledgers and workbooks to Excel/CSV at any time — it's your money, after all.</p></div>
+      <div class="card"><h3>Your data stays yours</h3><p>Export your ledgers whenever you like. Nothing is locked in, and there is no premium tier holding your own history hostage.</p></div>
     </div>
   </section>
 

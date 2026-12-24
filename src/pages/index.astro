@@ -1,13 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
 ---
-<Layout title="Moneta — Private personal finance, beautifully in order" description="A private, offline-first personal finance app with encrypted cross-device sync, Excel-like workspaces, recurring entries and insights in 15+ languages.">
+<Layout title="Moneta — Private personal finance, beautifully in order" description="A private, offline-first personal finance app: income, spending, budgets, loans and goals — synced securely across your devices.">
 <main id="main">
 <div class="wrap hero"><div class="hero-grid">
   <div class="hero-copy">
     <span class="eyebrow"><i></i>Private · Offline-first · Open source</span>
     <h1>Your money,<br>beautifully <span class="grad">in order.</span></h1>
-    <p class="lede">Moneta is a personal finance app that lives on your devices — not on someone else's server. Track income, spending, commitments and goals, keep Excel-like workbooks, and sync securely between phone and computer.</p>
+    <p class="lede">Moneta is a personal finance app that lives on your devices — not on someone else's server. Track income, spending, bills, budgets, loans and goals — and sync securely between your phone and computer.</p>
     <div class="cta-row">
       <a class="btn btn-p" href="app.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20Z"/></svg>Open the web app</a>
       <a class="btn btn-s" href="https://github.com/stackpillar/moneta/releases/download/v2.0.6/Moneta-win64-portable.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download for Windows</a>
@@ -52,13 +52,13 @@ import Layout from '../layouts/Layout.astro';
         </div>
       </div>
     </div>
-    <div class="float-card fc2"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></span><span>Auto-lock after 5 min<small>One-tap to resume</small></span></div>
+    <div class="float-card fc2"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></span><span>Syncs across devices<small>Phone, desktop &amp; web</small></span></div>
   </div>
 </div>
 
 <div class="stats">
   <div class="stat"><b>100%</b><span>offline-capable, your data stays local</span></div>
-  <div class="stat"><b>15+</b><span>languages for the full interface</span></div>
+  <div class="stat"><b>$0</b><span>free forever, no premium tier</span></div>
   <div class="stat"><b>3</b><span>platforms — Windows, Android &amp; web</span></div>
   <div class="stat"><b>0</b><span>trackers, ads or data selling. Ever.</span></div>
 </div>
@@ -75,16 +75,13 @@ import Layout from '../layouts/Layout.astro';
       <button class="tab-btn on" data-tab="ex-today" role="tab" aria-selected="true">Today</button>
       <button class="tab-btn" data-tab="ex-budgets" role="tab" aria-selected="false">Budgets</button>
       <button class="tab-btn" data-tab="ex-loans" role="tab" aria-selected="false">Loans</button>
-      <button class="tab-btn" data-tab="ex-flow" role="tab" aria-selected="false">Income &amp; spending</button>
-      <button class="tab-btn" data-tab="ex-trends" role="tab" aria-selected="false">Trends</button>
-      <button class="tab-btn" data-tab="ex-settings" role="tab" aria-selected="false">Settings &amp; sync</button>
-    </div>
+      </div>
 
     <div class="tab-panel on" id="ex-today">
       <div><h3>Good morning, Jordan V.</h3><p>One dashboard answers “how am I doing?” — net worth, savings, this month's income and spending, and anything overdue, all updating by themselves.</p>
       <ul>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Net worth moved +$629 this month — shown automatically</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Savings goal at 53.9%, with 25% and 50% milestones ticked off</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Savings goal at 53.9% of its $3,876 target</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>7 overdue loans flagged before they grow — $148 outstanding</li>
       </ul></div>
       <div class="mini-sheet">
@@ -100,7 +97,7 @@ import Layout from '../layouts/Layout.astro';
         </div>
         <strong style="font-size:13px">Savings goal — $2,089 of $3,876 <span style="color:var(--muted);font-weight:500">(53.9%)</span></strong>
         <div class="goal-track2"><div class="goal-fill2" style="width:54%"></div></div>
-        <span class="ex-kpi-note">Still to go: <b>$1,787</b> · 25% and 50% milestones reached · assets &amp; loans explain the $1,957 gap to net worth</span>
+        <span class="ex-kpi-note">Still to go: <b>$1,787</b> · net worth also includes assets and loans</span>
       </div>
     </div>
 
@@ -149,75 +146,7 @@ import Layout from '../layouts/Layout.astro';
       </div>
     </div>
 
-    <div class="tab-panel" id="ex-flow">
-      <div><h3>Money in, money out — a proper ledger</h3><p>Income and spending ledgers with search, filters and month-by-month subtotals. 23 income entries and 80 spending entries this year, all in one place.</p>
-      <ul>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>$3,640 of income this year — $898 of it in December alone</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>$1,658 spent this year, averaging just $21 per entry</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Export either ledger to CSV in one click</li>
-      </ul></div>
-      <div class="mini-sheet">
-        <div class="ex-kpis">
-          <div class="kpi dark"><small>Total income · 2026</small><b>$3,640</b><span class="ex-kpi-note" style="color:rgba(255,255,255,.7)">23 entries logged</span></div>
-          <div class="kpi"><small>Total spent · 2026</small><b>$1,658</b><span class="ex-kpi-note">80 entries logged</span></div>
-          <div class="kpi"><small>Average income entry</small><b>$158</b><span class="ex-kpi-note">Across all income</span></div>
-          <div class="kpi"><small>Average spending entry</small><b>$21</b><span class="ex-kpi-note">Across all spending</span></div>
-        </div>
-        <div class="ex-head" style="margin-top:6px">Income ledger · December 2026 — $898</div>
-        <table><tr><th>Date</th><th>Source</th><th>Received into</th><th style="text-align:right">Amount</th></tr>
-        <tr><td>20 Dec</td><td>Freelance</td><td>Everyday checking</td><td style="text-align:right;color:#1E7F4A;font-weight:700">+$62</td></tr>
-        <tr><td>16 Dec</td><td>Freelance</td><td>Savings account</td><td style="text-align:right;color:#1E7F4A;font-weight:700">+$367</td></tr></table>
       </div>
-    </div>
-
-    <div class="tab-panel" id="ex-trends">
-      <div><h3>Trends: the same ledger, three sizes</h3><p>Month by month, day by day, year by year. December's daily rhythm shows exactly when the big income landed — and how flat spending stayed afterwards.</p>
-      <ul>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Running net line: every entry updates the balance instantly</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>$16 average per spending day, across 14 days</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>CSV export for any range you pick</li>
-      </ul></div>
-      <div class="mini-sheet">
-        <div class="ex-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-          <div class="kpi"><small>Income · Dec</small><b>$898</b></div>
-          <div class="kpi"><small>Spending · Dec</small><b>$223</b></div>
-          <div class="kpi"><small>Net · Dec</small><b>$675</b></div>
-        </div>
-        <strong style="font-size:13px">Daily rhythm — December 2026</strong>
-        <span class="ex-kpi-note" style="display:block;margin-bottom:6px">Spending bars with the running net line</span>
-        <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Line chart of the running monthly balance rising to about 675 dollars, with small orange spending bars" style="color:var(--ink)">
-          <g fill="#F2994A"><rect x="22" y="132" width="7" height="10"/><rect x="48" y="128" width="7" height="14"/><rect x="86" y="124" width="7" height="18"/><rect x="112" y="130" width="7" height="12"/><rect x="150" y="126" width="7" height="16"/><rect x="188" y="132" width="7" height="10"/><rect x="226" y="128" width="7" height="14"/><rect x="264" y="134" width="7" height="8"/><rect x="302" y="130" width="7" height="12"/></g>
-          <path d="M14 140 L40 96 L66 66 L92 66 L118 74 L144 70 L170 86 L196 82 L222 40 L248 34 L274 36 L300 36 L312 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-          <g fill="var(--surface)" stroke="currentColor" stroke-width="2"><circle cx="66" cy="66" r="3.5"/><circle cx="170" cy="86" r="3.5"/><circle cx="222" cy="40" r="3.5"/><circle cx="300" cy="36" r="3.5"/></g>
-          <text x="8" y="36" font-size="9" fill="var(--muted)">$675</text><text x="8" y="92" font-size="9" fill="var(--muted)">$375</text><text x="8" y="145" font-size="9" fill="var(--muted)">$0</text>
-        </svg>
-        <span class="ex-kpi-note">Net this month: <b>$675</b> · average spending day: <b>$16</b></span>
-      </div>
-    </div>
-
-    <div class="tab-panel" id="ex-settings">
-      <div><h3>Your account, your vault, your rules</h3><p>Settings flow through the whole app. The cloud vault is encrypted before it leaves the device — the key comes from your password and never leaves this device.</p>
-      <ul>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>@jordanvale — one sign-in, same on every device</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Auto-lock when idle, amount masking, one-tap sign-out</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Nothing readable is stored on the server — ever</li>
-      </ul></div>
-      <div class="mini-sheet">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-          <span style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--navy),var(--teal));color:#fff;display:grid;place-items:center;font-weight:800">JV</span>
-          <span><strong style="display:block">jordanvale</strong><span class="ex-kpi-note">@jordanvale · the same sign-in works on your other devices</span></span>
-        </div>
-        <div class="ex-kpis">
-          <div class="kpi"><small>Vault</small><b>Private</b><span class="ex-kpi-note">AES-256-GCM</span></div>
-          <div class="kpi"><small>Status</small><b>Idle</b><span class="ex-kpi-note">All saved</span></div>
-          <div class="kpi"><small>Last sync</small><b>1 Dec 2026</b><span class="ex-kpi-note">Checked on launch &amp; when back online</span></div>
-          <div class="kpi"><small>Vault ID</small><b>7BDA4318…</b><span class="ex-kpi-note">Key derived from password</span></div>
-        </div>
-        <span class="ex-kpi-note">Edits push about a second after you make them. The server only ever stores ciphertext — without the password, the cloud copy cannot be opened. That is what makes it private.</span>
-      </div>
-    </div>
-
-  </div>
 </section>
 
 <section class="block wrap">
@@ -228,14 +157,14 @@ import Layout from '../layouts/Layout.astro';
       <ul class="checks">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span><b>Offline-first by default</b><span>Everything works locally with no server and no third-party account. Cloud sync is optional.</span></span></li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><span><b>Encrypted before it syncs</b><span>The sync server only ever stores ciphertext. Without your password, nobody can read your ledger.</span></span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><b>Automatic sign-out</b><span>Leave Moneta open and it locks itself after 5 minutes, with a warning first. Amounts can also be masked with one tap.</span></span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/></svg><span><b>No ads, no trackers</b><span>No advertising, no data selling, no tracking pixels — Moneta is funded by nobody but you, so it answers to you.</span></span></li>
       </ul>
     </div>
     <div class="lock-card">
       <span class="lic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-      <h3>Locked after 5 minutes idle</h3>
-      <p>Walk away from your screen and Moneta curtains the ledger behind a blur and a password prompt — then welcomes you straight back.</p>
-      <span class="lock-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Enabled by default</span>
+      <h3>Your ledger never leaves your hands</h3>
+      <p>Sync is optional and encrypted end to end: the server only ever holds scrambled data that only your password can open.</p>
+      <span class="lock-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>No ads · No trackers · No data selling</span>
     </div>
   </div>
 </section>
@@ -243,7 +172,7 @@ import Layout from '../layouts/Layout.astro';
 
 <section class="block wrap">
   <div class="cta-band">
-    <h2>Start tracking in under a minute</h2>
+    <h2>Start tracking today</h2>
     <p>No sign-up forms with a company, no credit card, no server to run. Just open Moneta and add your first entry.</p>
     <a class="btn btn-w" href="app.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20Z"/></svg>Open the web app — it's free</a>
   </div>
