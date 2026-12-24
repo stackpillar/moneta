@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { WIN_URL, APK_URL } from '../data/site';
+import { WIN_URL, LINUX_URL, APK_URL } from '../data/site';
 ---
 <Layout title="About Moneta — Private personal finance" description="About Moneta: who it is for, how to get started on Windows, web and Android, how accounts and encrypted sync work.">
 <main class="wrap" id="main">
@@ -8,7 +8,7 @@ import { WIN_URL, APK_URL } from '../data/site';
     <span class="sec-label" style="color:#5EEAD4">About Moneta</span>
     <h1>A finance app built from a spreadsheet — <span class="grad">owned by you.</span></h1>
     <p>Moneta is a personal-finance workspace for everyday money: track what comes in and goes out, set budgets, follow loans and goals, and keep it all in sync between your devices. No company account, no ads, no trackers.</p>
-    <div class="pills"><span class="pill">Offline-first</span><span class="pill">End-to-end encrypted sync</span><span class="pill">Windows · Android · Web</span><span class="pill">15+ languages</span></div>
+    <div class="pills"><span class="pill">Offline-first</span><span class="pill">End-to-end encrypted sync</span><span class="pill">Windows · Linux · Mac · Web · Android</span><span class="pill">15+ languages</span></div>
   </div>
 
   <section class="block">
@@ -27,8 +27,9 @@ import { WIN_URL, APK_URL } from '../data/site';
     <p class="sub">All three use the same account system and sync. Pick whichever fits the moment.</p>
     <div class="start-grid">
       <div class="start"><span class="num">1</span><h3>Windows desktop</h3><p>Download the portable build (152 MB), extract the zip, and run the app. Native notifications and in-app update checks included.</p><span class="path">Moneta.exe — inside the extracted folder</span><a class="btn btn-s" href={WIN_URL}>Download for Windows</a></div>
-      <div class="start"><span class="num">2</span><h3>Web app</h3><p>Open the web version in any modern browser — nothing to install. Create an account and you're tracking. Data syncs with your other devices when online.</p><span class="path">app.html — just open it in your browser</span><a class="btn btn-p" href="app.html">Open the web app</a></div>
-      <div class="start"><span class="num">3</span><h3>Android</h3><p>Download the APK (6 MB), allow installs from your browser when prompted, then sign in with the same username and password.</p><span class="path">Android → “Install unknown apps” → Moneta APK</span><a class="btn btn-s" href={APK_URL}>Download APK</a></div>
+      <div class="start"><span class="num">2</span><h3>Linux desktop</h3><p>Download the 64-bit tarball (120 MB), extract, and run Moneta. No installer or root required.</p><span class="path">./Moneta-linux-x64/Moneta</span><a class="btn btn-s" href={LINUX_URL}>Download for Linux</a></div>
+      <div class="start"><span class="num">3</span><h3>Web app</h3><p>Open the web version in any modern browser — nothing to install. Create an account and you're tracking. Data syncs with your other devices when online.</p><span class="path">app.html — just open it in your browser</span><a class="btn btn-p" href="app.html">Open the web app</a></div>
+      <div class="start"><span class="num">4</span><h3>Android</h3><p>Download the APK (6 MB), allow installs from your browser when prompted, then sign in with the same username and password.</p><span class="path">Android → “Install unknown apps” → Moneta APK</span><a class="btn btn-s" href={APK_URL}>Download APK</a></div>
     </div>
   </section>
 

@@ -20,6 +20,7 @@ const { title, description } = Astro.props;
   <meta property="og:image" content="https://stackpillar.github.io/moneta/assets/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}>
+  <link rel="manifest" href="/moneta/manifest.json">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <script type="application/ld+json" set:html={JSON.stringify({
