@@ -212,6 +212,53 @@ footer{margin-top:90px;border-top:1px solid var(--line);background:var(--surface
   .mini-sheet{background:#13202F;color:var(--ink)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* mobile menu, overflow guards, polish */
+html,body{overflow-x:clip}
+.feat,.dl,.step,.stat,.mock,.kpi{min-width:0}
+.menu-btn{display:none;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink);place-items:center;cursor:pointer;flex:0 0 auto}
+.menu-btn svg{width:20px;height:20px}
+.m-menu{display:flex;flex-direction:column;padding:8px 0 16px;gap:2px}
+.m-menu[hidden]{display:none}
+.m-menu a{padding:12px 14px;border-radius:10px;font-weight:600;color:var(--muted);min-height:44px;display:flex;align-items:center}
+.m-menu a:hover,.m-menu a.active{background:var(--teal-soft);color:var(--teal-d)}
+nav.links a.active{color:var(--teal-d)}
+.reveal{opacity:0;transform:translateY(14px)}
+.reveal.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}
+@media(max-width:980px){
+  .menu-btn{display:grid}
+  .feat-grid,.dl-grid,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dl .btn{white-space:normal}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+  .tab-btn{flex:0 0 auto}
+}
+@media(max-width:600px){
+  .brand small{display:none}
+  .nav-cta .btn{padding:8px 12px;font-size:13px;min-height:40px}
+  .hero{padding:36px 0 8px}
+  .lede{font-size:1.02rem}
+  .cta-row{width:100%}
+  .cta-row .btn{flex:1 1 100%;justify-content:center;min-height:48px}
+  .trust{gap:10px 14px;font-size:12.5px}
+  .feat-grid,.dl-grid,.steps{grid-template-columns:minmax(0,1fr)}
+  .mock-body{min-height:0}
+  .mock-main{padding:16px 14px 12px}
+  .showcase{padding:30px 18px;border-radius:20px}
+  .tab-panel h3{font-size:1.25rem}
+  .donut-row{flex-wrap:wrap}
+  .mini-sheet{padding:14px}
+  .cta-band{padding:34px 20px}
+  .cta-band .btn{width:100%;justify-content:center}
+  .foot-grid{grid-template-columns:minmax(0,1fr)}
+  .foot-base{justify-content:center;text-align:center}
+  section.block{padding-top:56px}
+  .btn{min-height:44px}
+  details{padding:16px 18px}
+  .lock-card{padding:26px 20px}
+  summary{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -223,7 +270,12 @@ footer{margin-top:90px;border-top:1px solid var(--line);background:var(--surface
   <div class="nav-cta" style="margin-left:auto">
     <a class="btn btn-p" href="app.html">Open web app</a>
   </div>
-</div></header>
+  <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="mMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+<div class="wrap m-menu" id="mMenu" hidden>
+  <a href="features.html">Features</a><a href="features.html#showcase">Tour</a><a href="features.html#how">How it works</a><a href="download.html">Download</a><a href="faq.html">FAQ</a><a href="about.html">About</a>
+</div>
+</header>
 
 <main>
 <section class="block wrap" id="faq">
@@ -271,6 +323,29 @@ document.querySelectorAll('.tab-btn').forEach(function (btn) {
     if (panel) panel.classList.add('on');
   });
 });
+
+var mb = document.getElementById('menuBtn'), mm = document.getElementById('mMenu');
+if (mb && mm) {
+  mb.addEventListener('click', function () {
+    var open = mm.hidden;
+    mm.hidden = !open;
+    mb.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  mm.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { mm.hidden = true; mb.setAttribute('aria-expanded', 'false'); }); });
+}
+var page = (location.pathname.split('/').pop() || 'index.html');
+document.querySelectorAll('nav.links a, .m-menu a').forEach(function (a) {
+  var href = a.getAttribute('href');
+  if (href === page) a.classList.add('active');
+});
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  var els = document.querySelectorAll('.feat,.dl,.step,.stat,.card,.start,details,.panel,.mock,.checks li');
+  els.forEach(function (e) { e.classList.add('reveal'); });
+  var ob = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); ob.unobserve(en.target); } });
+  }, { threshold: 0.1 });
+  els.forEach(function (e) { ob.observe(e); });
+}
 </script>
 </body>
 </html>

@@ -68,6 +68,36 @@ footer{margin-top:90px;border-top:1px solid var(--line);background:var(--surface
 @media(max-width:980px){.cards,.start-grid{grid-template-columns:1fr 1fr}nav.links{display:none}.foot-grid{grid-template-columns:1fr 1fr}.hero-band{padding:36px 24px}}
 @media(max-width:600px){.cards,.start-grid{grid-template-columns:1fr}table.spec th{width:34%}}
 @media(prefers-color-scheme:dark){:root{--bg:#0B1420;--surface:#13202F;--surface2:#0F1B29;--ink:#E8EFF6;--muted:#93A7BC;--line:#22344A}.btn-s{background:#13202F}table.spec th{background:#0F1B29}}
+
+html,body{overflow-x:clip}
+.card,.start{min-width:0}
+.menu-btn{display:none;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink);place-items:center;cursor:pointer;flex:0 0 auto}
+.menu-btn svg{width:20px;height:20px}
+.m-menu{display:flex;flex-direction:column;padding:8px 0 16px;gap:2px}
+.m-menu[hidden]{display:none}
+.m-menu a{padding:12px 14px;border-radius:10px;font-weight:600;color:var(--muted);min-height:44px;display:flex;align-items:center}
+.m-menu a:hover,.m-menu a.active{background:var(--teal-soft);color:var(--teal-d)}
+nav.links a.active{color:var(--teal-d)}
+.reveal{opacity:0;transform:translateY(14px)}
+.reveal.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}
+@media(max-width:980px){
+  .menu-btn{display:grid}
+  .cards,.start-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .brand small{display:none}
+  .cards,.start-grid{grid-template-columns:minmax(0,1fr)}
+  .foot-grid{grid-template-columns:minmax(0,1fr)}
+  .foot-base{justify-content:center;text-align:center}
+  .hero-band{padding:30px 20px;margin-top:24px;border-radius:20px}
+  .hero-band h1{font-size:1.7rem}
+  table.spec th,table.spec td{padding:12px 14px;font-size:13.5px}
+  .cta-band{padding:34px 20px}
+  .cta-band .btn{margin:6px!important;width:calc(100% - 12px);justify-content:center}
+  .btn{min-height:44px}
+  section.block{padding-top:52px}
+}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -75,7 +105,12 @@ footer{margin-top:90px;border-top:1px solid var(--line);background:var(--surface
   <a class="brand" href="./"><img src="assets/logo.png" alt="Moneta logo"><span>Moneta<small>Personal finance</small></span></a>
   <nav class="links" aria-label="Primary"><a href="features.html">Features</a><a href="features.html#showcase">Tour</a><a href="features.html#how">How it works</a><a href="download.html">Download</a><a href="faq.html">FAQ</a><a href="about.html">About</a></nav>
   <a class="btn btn-p" href="app.html" style="margin-left:auto;padding:9px 16px;font-size:14px">Open web app</a>
-</div></header>
+  <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="mMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+<div class="wrap m-menu" id="mMenu" hidden>
+  <a href="features.html">Features</a><a href="features.html#showcase">Tour</a><a href="features.html#how">How it works</a><a href="download.html">Download</a><a href="faq.html">FAQ</a><a href="about.html">About</a>
+</div>
+</header>
 
 <main class="wrap">
   <div class="hero-band">
@@ -150,6 +185,29 @@ footer{margin-top:90px;border-top:1px solid var(--line);background:var(--surface
   </div>
   <div class="foot-base"><span>© <span id="yr"></span> Moneta contributors · Open source</span><span>Your data stays yours.</span></div>
 </div></footer>
-<script>document.getElementById('yr').textContent=new Date().getFullYear();</script>
+<script>document.getElementById('yr').textContent=new Date().getFullYear();
+var mb = document.getElementById('menuBtn'), mm = document.getElementById('mMenu');
+if (mb && mm) {
+  mb.addEventListener('click', function () {
+    var open = mm.hidden;
+    mm.hidden = !open;
+    mb.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  mm.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { mm.hidden = true; mb.setAttribute('aria-expanded', 'false'); }); });
+}
+var page = (location.pathname.split('/').pop() || 'index.html');
+document.querySelectorAll('nav.links a, .m-menu a').forEach(function (a) {
+  var href = a.getAttribute('href');
+  if (href === page) a.classList.add('active');
+});
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  var els = document.querySelectorAll('.feat,.dl,.step,.stat,.card,.start,details,.panel,.mock,.checks li');
+  els.forEach(function (e) { e.classList.add('reveal'); });
+  var ob = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); ob.unobserve(en.target); } });
+  }, { threshold: 0.1 });
+  els.forEach(function (e) { ob.observe(e); });
+}
+</script>
 </body>
 </html>
