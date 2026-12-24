@@ -829,4 +829,102 @@ window.M = window.M || {};
       toast: 'Category deleted',
     });
   });
+
+/* ================================================================== page renderers */
+
+/* Landing page — shown when #/landing is visited (or the SPA entry point
+   when no hash is present and the user is already signed in). */
+  M.Pages.landing = function () {
+    const s = S.get();
+    const name = s.config.name ? `, ${U.esc(s.config.name)}` : '';
+    return {
+      html: `
+        ${UI.pageHead({
+          eyebrow: 'MONETA',
+          title: M.I18n && M.I18n.t('page.landing', 'Moneta'),
+          subtitle: 'Personal finance tracker with encrypted cloud sync',
+          actions: `<button class="btn ghost" data-action="add-entry">${I('plus', 16)} Add entry</button>`,
+        })}
+        <div class="landing-wrapper">
+          <h2>Welcome to Moneta</h2>
+          <p>Your personal finance tracker with automatic dashboard, encrypted cloud sync, and support for multiple languages and currencies.</p>
+          ${name ? `<p class="sub">Signed in as ${U.esc(name)}</p>` : ''}
+          <div class="landing-features">
+            <div class="feature">
+              <h3>Track income &amp; spending</h3>
+              <p>Add entries by source or category, automatically grouped for dashboards and reports.</p>
+            </div>
+            <div class="feature">
+              <h3>Savings goals</h3>
+              <p>Set targets and track progress toward your financial goals.</p>
+            </div>
+            <div class="feature">
+              <h3>Cloud sync</h3>
+              <p>Sync your ledger across devices with end-to-end encrypted vaults.</p>
+            </div>
+          </div>
+          ${s && s.income && s.income.length > 0 ? `<p>You have ${s.income.length} income entries.</p>` : ''}
+          ${s && s.spending && s.spending.length > 0 ? `<p>You have ${s.spending.length} spending entries.</p>` : ''}
+        </div>`,
+      after() {
+        // Landing page doesn't need post-render initialization
+      },
+    };
+  };
+
+/* About page — shown when #/about is visited. */
+  M.Pages.about = function () {
+    const s = S.get();
+    const name = s.config.name ? `, ${U.esc(s.config.name)}` : '';
+    return {
+      html: `
+        ${UI.pageHead({
+          eyebrow: 'ABOUT',
+          title: M.I18n && M.I18n.t('page.about', 'About Moneta'),
+          subtitle: 'Learn about Moneta personal finance tracker',
+          actions: `<button class="btn ghost" data-action="close-modal">Close</button>`,
+        })}
+        <div class="about-wrapper">
+          <h2>About Moneta</h2>
+          <p>Moneta is a personal finance tracker designed to help you understand where your money goes and where it comes from.</p>
+          <h3>Key Principles</h3>
+          <ul>
+            <li><strong>Privacy first.</strong> Your data is encrypted and stays under your control.</li>
+            <li><strong>Offline-first.</strong> Everything works without an internet connection; sync is optional.</li>
+            <li><strong>International.</strong> Available in 15+ languages and multiple currencies.</li>
+            <li><strong>Auto-signout.</strong> Your session expires after 5 minutes of inactivity.</li>
+          </ul>
+          <h3>Features</h3>
+          <ul>
+            <li>Income and spending tracking with categories and sources</li>
+            <li>Loan and asset management</li>
+            <li>Savings goals and progress tracking</li>
+            <li>Recurring entry automation</li>
+            <li>Cloud sync via Supabase with encrypted vault</li>
+            <li>Internationalization in 15+ languages</li>
+          </ul>
+          <h3>Privacy</h3>
+          <p>Your data stays on your device. Moneta uses end-to-end encryption for cloud sync, and your password never leaves your device. The server only handles encrypted sync bundles.</p>
+          ${name ? `<p class="sub">Signed in as ${U.esc(name)}</p>` : ''}
+          <p>© 2026 Moneta. All rights reserved.</p>
+          <button class="btn ghost" data-action="close-modal">Close</button>
+        </div>`,
+      after() {
+        // About page doesn't need post-render initialization
+      },
+    };
+  };
+
+/* Sign-in / sign-up page — shown when the user is not signed in.
+   This renderer is used by the render() guard: if (!S.get()) { M.Auth.renderAuth('signin'); return; }.
+   Kept here for reference and for cases where an explicit page render is needed. */
+  M.Pages.signin = function () {
+    return {
+      html: M.Auth.renderAuth('signin'),
+      after() {
+        // Auth screen post-render handled by auth.js itself
+      },
+    };
+  };
+
 })(window.M);

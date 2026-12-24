@@ -7,7 +7,7 @@ window.M = window.M || {};
   const PAGE_TITLES = {
     dashboard: 'Today', income: 'Money in', spending: 'Money out', flow: 'Money flow',
     savings: 'Savings & goals', loans: 'Loans', assets: 'Assets & net worth',
-    trends: 'Trends', people: 'People & projects', plan: '5-Year plan',
+    trends: 'Trends', trendStrength: 'Trend strength', people: 'People & projects', plan: '5-Year plan',
     projects: 'Projects', settings: 'Settings', correlation: 'Correlation',
     landing: 'Moneta', about: 'About Moneta',
     /* Kept so the old bookmarks still land somewhere sensible. */
@@ -25,9 +25,10 @@ window.M = window.M || {};
     dashboard: ['nav.today', 'Today'], flow: ['nav.flow', 'Money flow'],
     income: ['nav.in', 'Money in'], spending: ['nav.out', 'Money out'],
     savings: ['nav.savings', 'Savings & goals'], assets: ['nav.assets', 'Assets & net worth'],
-    loans: ['nav.loans', 'Loans'], trends: ['nav.trends', 'Trends'],
+    loans: ['nav.loans', 'Loans'], trends: ['nav.trends', 'Trends'], trendStrength: ['nav.trendStrength', 'Trend strength'],
     people: ['nav.people', 'People & projects'], plan: ['nav.plan', '5-year plan'],
     projects: ['nav.projects', 'Projects'], settings: ['nav.settings', 'Settings'], correlation: ['nav.correlation', 'Correlation'],
+    landing: ['page.landing', 'Moneta'], about: ['page.about', 'About Moneta'],
   };
   const GROUP_LABELS = {
     overview: ['nav.group.overview', 'Overview'], money: ['nav.group.money', 'Money'],

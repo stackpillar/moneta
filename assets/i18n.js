@@ -124,6 +124,7 @@ window.M = window.M || {};
       'page.savings': 'Akiba na malengo', 'page.assets': 'Mali na thamani',
       'page.loans': 'Mikopo', 'page.trends': 'Mwenendo', 'page.people': 'Watu na miradi',
       'page.plan': 'Mpango', 'page.projects': 'Miradi', 'page.settings': 'Mipangilio',
+      'page.landing': 'Moneta', 'page.about': 'Kuhusiana na Moneta',
     },
     fr: {
       'app.tagline': 'Finances personnelles', 'nav.today': 'Aujourd’hui',
@@ -146,6 +147,7 @@ window.M = window.M || {};
       'page.assets': 'Biens et patrimoine', 'page.loans': 'Prêts', 'page.trends': 'Tendances',
       'page.people': 'Gens et projets', 'page.plan': 'Plan', 'page.projects': 'Projets',
       'page.settings': 'Paramètres',
+      'page.landing': 'Moneta', 'page.about': 'À propos de Moneta',
     },
     es: {
       'app.tagline': 'Finanzas personales', 'nav.today': 'Hoy', 'nav.flow': 'Flujo de dinero',
@@ -166,6 +168,7 @@ window.M = window.M || {};
       'page.spending': 'Gastos', 'page.savings': 'Ahorro y metas', 'page.assets': 'Bienes y patrimonio',
       'page.loans': 'Préstamos', 'page.trends': 'Tendencias', 'page.people': 'Personas y proyectos',
       'page.plan': 'Plan', 'page.projects': 'Proyectos', 'page.settings': 'Ajustes',
+      'page.landing': 'Moneta', 'page.about': 'Acerca de Moneta',
     },
     pt: {
       'app.tagline': 'Finanças pessoais', 'nav.today': 'Hoje', 'nav.flow': 'Fluxo de dinheiro',
@@ -198,6 +201,7 @@ window.M = window.M || {};
       'crumb.workspace': 'Arbeitsbereich', 'lang.title': 'Sprache',
       'lang.note': 'Unabhängig vom Land. Deine Daten werden nicht übersetzt — nur die App.',
       'currency.title': 'Geld und Währung', 'print.title': 'Diese Seite drucken',
+      'page.landing': 'Moneta', 'page.about': 'Über Moneta',
     },
     ar: {
       'app.tagline': 'شؤون مالية شخصية', 'nav.today': 'اليوم', 'nav.flow': 'تدفق المال',
@@ -214,6 +218,7 @@ window.M = window.M || {};
       'crumb.workspace': 'مساحة العمل', 'lang.title': 'اللغة',
       'lang.note': 'مستقلة عن البلد. بياناتك لا تُترجم — التطبيق فقط.',
       'currency.title': 'المال والعملة', 'print.title': 'طباعة هذه الصفحة',
+      'page.landing': 'مونيتا', 'page.about': 'حول مونيتا',
     },
     hi: {
       'app.tagline': 'व्यक्तिगत वित्त', 'nav.today': 'आज', 'nav.flow': 'धन का प्रवाह',
@@ -230,6 +235,7 @@ window.M = window.M || {};
       'crumb.workspace': 'कार्यक्षेत्र', 'lang.title': 'भाषा',
       'lang.note': 'देश से स्वतंत्र। आपका डेटा अनुवादित नहीं होता — केवल ऐप।',
       'currency.title': 'धन और मुद्रा', 'print.title': 'यह पृष्ठ प्रिंट करें',
+      'page.landing': 'मोनेटा', 'page.about': 'मोनेटा के बारे में',
     },
     bn: {
       'app.tagline': 'ব্যক্তিগত অর্থ', 'nav.today': 'আজ', 'nav.flow': 'টাকার প্রবাহ',
@@ -246,6 +252,7 @@ window.M = window.M || {};
       'crumb.workspace': 'কর্মক্ষেত্র', 'lang.title': 'ভাষা',
       'lang.note': 'দেশ থেকে স্বাধীন। আপনার তথ্য অনুবাদ হয় না — শুধু অ্যাপ।',
       'currency.title': 'টাকা ও মুদ্রা', 'print.title': 'এই পৃষ্ঠা প্রিন্ট করুন',
+      'page.landing': 'মনিটা', 'page.about': 'মনিটা সম্পর্কে',
     },
     zh: {
       'app.tagline': '个人理财', 'nav.today': '今日', 'nav.flow': '资金流向',
@@ -262,6 +269,7 @@ window.M = window.M || {};
       'crumb.workspace': '工作区', 'lang.title': '语言',
       'lang.note': '与国家无关。你的数据不会被翻译——只有界面会。',
       'currency.title': '货币与汇率', 'print.title': '打印此页',
+      'page.landing': '莫内塔', 'page.about': '关于莫内塔',
     },
     ja: {
       'app.tagline': ' personal 家計', 'nav.today': '今日', 'nav.flow': 'お金の流れ',
@@ -278,6 +286,7 @@ window.M = window.M || {};
       'crumb.workspace': 'ワークスペース', 'lang.title': '言語',
       'lang.note': '国とは無関係です。データは翻訳されません。画面だけが翻訳されます。',
       'currency.title': 'お金と通貨', 'print.title': 'このページを印刷',
+      'page.landing': 'モネタ', 'page.about': 'モネタについて',
     },
     ru: {
       'app.tagline': 'Личные финансы', 'nav.today': 'Сегодня', 'nav.flow': 'Движение денег',
@@ -294,6 +303,7 @@ window.M = window.M || {};
       'crumb.workspace': 'Рабочая область', 'lang.title': 'Язык',
       'lang.note': 'Не зависит от страны. Ваши данные не переводятся — только приложение.',
       'currency.title': 'Деньги и валюта', 'print.title': 'Печать страницы',
+      'page.landing': 'Монэта', 'page.about': 'О Монете',
     },
     tr: {
       'app.tagline': 'Kişisel finans', 'nav.today': 'Bugün', 'nav.flow': 'Para akışı',
@@ -310,6 +320,7 @@ window.M = window.M || {};
       'crumb.workspace': 'Çalışma alanı', 'lang.title': 'Dil',
       'lang.note': 'Ülkeden bağımsız. Verileriniz çevrilmez — yalnızca uygulama çevrilir.',
       'currency.title': 'Para ve para birimi', 'print.title': 'Bu sayfayı yazdır',
+      'page.landing': 'Moneta', 'page.about': 'Moneta hakkında',
     },
     id: {
       'app.tagline': 'Keuangan pribadi', 'nav.today': 'Hari ini', 'nav.flow': 'Arus uang',
@@ -326,6 +337,7 @@ window.M = window.M || {};
       'crumb.workspace': 'Ruang kerja', 'lang.title': 'Bahasa',
       'lang.note': 'Terpisah dari negara. Datamu tidak diterjemahkan — hanya aplikasinya.',
       'currency.title': 'Uang & mata uang', 'print.title': 'Cetak halaman ini',
+      'page.landing': 'Moneta', 'page.about': 'Tentang Moneta',
     },
     vi: {
       'app.tagline': 'Tài chính cá nhân', 'nav.today': 'Hôm nay', 'nav.flow': 'Dòng tiền',
@@ -342,6 +354,7 @@ window.M = window.M || {};
       'crumb.workspace': 'Không gian', 'lang.title': 'Ngôn ngữ',
       'lang.note': 'Tách biệt với quốc gia. Dữ liệu không dịch — chỉ ứng dụng.',
       'currency.title': 'Tiền & tiền tệ', 'print.title': 'In trang này',
+      'page.landing': 'Moneta', 'page.about': 'Về Moneta',
     },
     ur: {
       'app.tagline': 'ذاتی مالیات', 'nav.today': 'آج', 'nav.flow': 'پیسوں کا بہاؤ',
@@ -358,6 +371,7 @@ window.M = window.M || {};
       'crumb.workspace': 'کام کی جگہ', 'lang.title': 'زبان',
       'lang.note': 'ملک سے آزاد۔ آپ کا ڈیٹا ترجمہ نہیں ہوتا — صرف ایپ ہوتی ہے۔',
       'currency.title': 'پیسے اور کرنسی', 'print.title': 'یہ صفحہ پرنٹ کریں',
+      'page.landing': 'مونٹا', 'page.about': 'مونٹے کا پرٹ',
     },
     so: {
       'app.tagline': 'Maaliyadda shakhsiga', 'nav.today': 'Maanta', 'nav.flow': 'Socodka lacagta',
@@ -374,6 +388,7 @@ window.M = window.M || {};
       'crumb.workspace': 'Goobta shaqada', 'lang.title': 'Luqadda',
       'lang.note': 'Kala goocan waddanka. Xogtaada lama tarjumi karo — kaliya app-ka.',
       'currency.title': 'Lacag & lacagta', 'print.title': 'Daabac boggan',
+      'page.landing': 'Moneta', 'page.about': 'Moneta-kii',
     },
     am: {
       'app.tagline': 'የግል ገንዘብ', 'nav.today': 'ዛሬ', 'nav.flow': 'የገንዘብ ፍሰት',
@@ -390,6 +405,7 @@ window.M = window.M || {};
       'crumb.workspace': 'የስራ ቦታ', 'lang.title': 'ቋንቋ',
       'lang.note': 'ከሀገር ጋር አይዛመድም። ውሂብዎ አይተረጎምም — መተግበሪያው ብቻ።',
       'currency.title': 'ገንዘብ እና ገንዘብ', 'print.title': 'ይህን ገጽ አትም',
+      'page.landing': 'መኖትና', 'page.about': 'መኖትና ምንዪት',
     },
   };
 
