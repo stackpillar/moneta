@@ -58,14 +58,28 @@ window.M = window.M || {};
    * @param {string} id - Account ID
    * @returns {Promise<void>}
    */
-  async function runArrivalPrompt(id) {
+  async function runArrivalPrompt(id, isRetry) {
     if (!id || promptInFlight || arrivalPrompted) return;
     arrivalPrompted = true;
+    /* The manual button path sets this too. Without it the arrival prompt and
+       a tap on the button could run two prompts at once, and the native side
+       (which holds a single pending call) would orphan the first one — the
+       prompt appears, nothing answers it, and only the second try works. */
+    promptInFlight = true;
     const button = document.querySelector('[data-action="biometric-unlock"]');
     if (button) button.disabled = true;
     try {
       const ok = await M.Biometric.verifyFor(id);
       if (!ok) {
+        /* A prompt asked for in the first moments after launch can be
+           dismissed by Android before the activity is resumed — the reader
+           never even gets to touch the sensor. That is not a refusal, so ask
+           once more shortly after, when the app is properly in front. */
+        const outcome = M.Biometric.lastOutcome ? M.Biometric.lastOutcome() : null;
+        if (!isRetry && outcome && outcome.step === 'prompt-failed') {
+          setTimeout(() => { arrivalPrompted = false; runArrivalPrompt(id, true); }, 1200);
+          return;
+        }
         showError('authError', unlockReason());
         return;
       }
@@ -384,15 +398,15 @@ window.M = window.M || {};
           </div>
           <div class="auth-pitch">
             <p class="auth-eyebrow">Private · Offline first · Always current</p>
-            <h1>Every shilling<br>clearly in view.</h1>
-            <p class="auth-lede">Moneta mirrors your Excel tracker, recalculates itself as you type, and keeps your ledger on your own devices.</p>
+            <h1>Your finances,<br>in clear view.</h1>
+            <p class="auth-lede">Moneta records income, spending, budgets and loans in one private ledger — calculated automatically and stored only on your own devices.</p>
           </div>
           <ul class="auth-points">
             <li><span>${icon('lock', 18)}</span><div><strong>Encrypted before upload</strong><small>Your money never leaves this device in plain text.</small></div></li>
             <li><span>${icon('smartphone', 18)}</span><div><strong>Phone and laptop, one account</strong><small>Sign in on both and they stay in step.</small></div></li>
             <li><span>${icon('cloudOff', 18)}</span><div><strong>Works with no internet</strong><small>Everything still calculates while you are offline.</small></div></li>
           </ul>
-          <p class="auth-foot">Moneta · built from your workbook</p>
+          <p class="auth-foot">Moneta · Private personal finance</p>
         </aside>
 
         <main class="auth-main">
@@ -476,7 +490,20 @@ window.M = window.M || {};
       paintBiometric();
       const candidate = bioCandidate();
       if (candidate && !promptInFlight) {
-        setTimeout(() => { runArrivalPrompt(candidate); }, 350);
+        /* A prompt raised while the app is still coming to the front (or from
+           a backgrounded WebView after the updater ran) is dismissed by
+           Android before it can be answered. Wait until the screen is
+           actually visible, then ask. */
+        const ask = () => { if (!promptInFlight) runArrivalPrompt(candidate); };
+        if (document.visibilityState === 'hidden') {
+          document.addEventListener('visibilitychange', function onVisible() {
+            if (document.visibilityState !== 'visible') return;
+            document.removeEventListener('visibilitychange', onVisible);
+            setTimeout(ask, 350);
+          }, { once: false });
+        } else {
+          setTimeout(ask, 350);
+        }
       }
     });
   }

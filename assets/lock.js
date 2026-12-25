@@ -171,12 +171,16 @@ window.M = window.M || {};
     });
     const bio = document.getElementById('lockBio');
     if (bio) bio.addEventListener('click', async () => {
+      if (bio.disabled) return;
+      bio.disabled = true;
       try {
         const ok = await M.Biometric.verifyFor(accountId);
         if (ok) unlock();
         else error(M.I18n && M.I18n.say ? M.I18n.say('The fingerprint was not accepted.') : 'The fingerprint was not accepted.');
       } catch (err) {
         error(String((err && err.message) || err));
+      } finally {
+        bio.disabled = false;
       }
     });
     document.getElementById('lockSignout').addEventListener('click', () => {

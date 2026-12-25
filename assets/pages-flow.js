@@ -106,14 +106,14 @@ window.M = window.M || {};
 
     /* --- the single sentence ------------------------------------------ */
     const verdict = keepRate == null
-      ? 'Add an income entry and this page starts working.'
+      ? 'Add an income entry to view your cash-flow position.'
       : (keepRate >= 0.3
-        ? `You kept ${U.pct(keepRate, 1)} of what came in. That is a strong hand.`
+        ? `${U.pct(keepRate, 1)} of income was retained — a strong position.`
         : keepRate >= 0.1
-          ? `You kept ${U.pct(keepRate, 1)}. Defensible, and the fastest thing to raise is the largest line below.`
+          ? `${U.pct(keepRate, 1)} of income was retained. Reducing the largest expenditure category below would improve this most.`
           : keepRate >= 0
-            ? `You kept ${U.pct(keepRate, 1)}. Almost everything you earned left again — the table below is where.`
-            : `You spent ${money(-kept)} more than you earned. The table below is the place to start.`);
+            ? `Only ${U.pct(keepRate, 1)} of income was retained. The largest expenditure categories are identified below.`
+            : `Expenditure exceeded income by ${money(-kept)}. Begin with the largest category below.`);
 
     const groupBar = (g) => `
       <div class="flow-row">
@@ -124,7 +124,7 @@ window.M = window.M || {};
         <div class="comp-track"><span style="width:${Math.min(100, g.value / groupMax * 100).toFixed(1)}%;background:${groupColor(g.name)}"></span></div>
         <div class="flow-row-foot">
           <span>${g.count} entries</span>
-          <span>${totalOut > 0 ? U.pct(g.value / totalOut, 1) + ' of money out' : '—'}</span>
+          <span>${totalOut > 0 ? U.pct(g.value / totalOut, 1) + ' of expenditure' : '—'}</span>
         </div>
       </div>`;
 
@@ -140,7 +140,7 @@ window.M = window.M || {};
     };
 
     const leakRow = (l) => `<tr>
-        <td><div class="cell-main">${U.esc(l.name)}</div><div class="cell-sub">${U.pct(l.share, 1)} of everything you spent</div></td>
+        <td><div class="cell-main">${U.esc(l.name)}</div><div class="cell-sub">${U.pct(l.share, 1)} of total expenditure</div></td>
         <td class="num"><strong>${money(l.value)}</strong></td>
         <td>${PH.badge(l.cadence, l.cadence === 'One-off' ? 'gray' : 'purple')}</td>
         <td class="num">${money(l.avg)}</td>
@@ -149,24 +149,24 @@ window.M = window.M || {};
     return {
       html: `
         ${UI.pageHead({
-          eyebrow: 'THE WHOLE STORY', title: 'Money flow',
-          subtitle: `The last 180 days, from one ledger. Nothing to type — this page reads itself.`,
+          eyebrow: 'CASH FLOW', title: 'Money flow',
+          subtitle: 'Income, expenditure and retained balance for the last 180 days, calculated automatically from your ledger.',
           actions: `<button class="btn ghost" data-action="flow-month">${I('calendarDays', 16)} Trends</button>
             <button class="btn ghost" data-action="export-flow">${I('download', 16)} CSV</button>`,
         })}
 
         <section class="flow-hero">
           <div class="flow-hero-main">
-            <p class="hero-eyebrow">MONEY IN · MONEY OUT · KEPT</p>
+            <p class="hero-eyebrow">INCOME · EXPENDITURE · RETAINED</p>
             <div class="flow-verdict">${verdict}</div>
             <div class="hero-tags">
-              <span class="hero-tag">${money(totalIn)} in</span>
-              <span class="hero-tag ghost">${money(totalOut)} out</span>
-              <span class="hero-tag ${kept >= 0 ? '' : 'ghost'}">${kept >= 0 ? '+' : ''}${money(kept)} kept</span>
+              <span class="hero-tag">${money(totalIn)} received</span>
+              <span class="hero-tag ghost">${money(totalOut)} spent</span>
+              <span class="hero-tag ${kept >= 0 ? '' : 'ghost'}">${kept >= 0 ? '+' : ''}${money(kept)} retained</span>
             </div>
           </div>
           <div class="flow-hero-side">
-            <div class="hero-stat"><span>Kept rate</span><strong>${keepRate == null ? '—' : U.pct(keepRate, 1)}</strong>${UI.progress(keepRate == null ? 0 : Math.max(0, keepRate), 'light')}</div>
+            <div class="hero-stat"><span>Retention rate</span><strong>${keepRate == null ? '—' : U.pct(keepRate, 1)}</strong>${UI.progress(keepRate == null ? 0 : Math.max(0, keepRate), 'light')}</div>
             <div class="hero-stat"><span>Savings balance</span><strong>${money(bd.savings)}</strong></div>
             <div class="hero-stat"><span>Net worth</span><strong>${money(bd.total)}</strong></div>
           </div>
@@ -174,37 +174,37 @@ window.M = window.M || {};
 
         <div class="flow-scale">
           <div class="flow-bar">
-            <span class="flow-seg in" style="width:100%"><em>${money(totalIn)} earned</em></span>
+            <span class="flow-seg in" style="width:100%"><em>${money(totalIn)} received</em></span>
           </div>
           <div class="flow-bar out" style="--keep:${(totalIn > 0 ? Math.max(0, Math.min(1, kept / totalIn)) * 100 : 0).toFixed(1)}%">
-            <span class="flow-seg kept"><em>${money(kept)} kept</em></span>
-            <span class="flow-seg gone"><em>${money(totalOut)} out</em></span>
+            <span class="flow-seg kept"><em>${money(kept)} retained</em></span>
+            <span class="flow-seg gone"><em>${money(totalOut)} spent</em></span>
           </div>
-          <p class="flow-scale-note">The top bar is everything that came in. The bottom bar splits it into the part you kept and the part that left. Anything above the 30% mark is a strong keep.</p>
+          <p class="flow-scale-note">The upper bar shows total income. The lower bar separates the amount retained from the amount spent. A retention rate above 30% indicates a strong position.</p>
         </div>
 
         <div class="kpi-grid four">
-          ${UI.kpi({ label: 'Money in', value: money(totalIn), icon: 'income', tone: 'green', foot: `<span class="kpi-sub">${daysUp} days · ${income.length} entries</span>` })}
-          ${UI.kpi({ label: 'Money out', value: money(totalOut), icon: 'spending', tone: 'orange', foot: `<span class="kpi-sub">${money(daysUp ? totalOut / daysUp : 0)} a day</span>` })}
-          ${UI.kpi({ label: 'Kept after spending', value: money(kept), icon: 'savings', tone: kept >= 0 ? 'teal' : 'red', foot: `<span class="kpi-sub">${U.pct(keepRate == null ? 0 : keepRate, 1)} keep rate</span>` })}
-          ${UI.kpi({ label: 'Spending pace', value: money(recentRate) + '/mo', icon: 'wallet', tone: 'purple', foot: `<span class="kpi-sub">${shift == null ? '—' : (shift >= 0 ? '+' : '') + U.pct(shift, 0) + ' vs earlier'}</span>` })}
+          ${UI.kpi({ label: 'Income', value: money(totalIn), icon: 'income', tone: 'green', foot: `<span class="kpi-sub">${daysUp} days · ${income.length} entries</span>` })}
+          ${UI.kpi({ label: 'Expenditure', value: money(totalOut), icon: 'spending', tone: 'orange', foot: `<span class="kpi-sub">${money(daysUp ? totalOut / daysUp : 0)} a day</span>` })}
+          ${UI.kpi({ label: 'Retained after expenditure', value: money(kept), icon: 'savings', tone: kept >= 0 ? 'teal' : 'red', foot: `<span class="kpi-sub">${U.pct(keepRate == null ? 0 : keepRate, 1)} retention rate</span>` })}
+          ${UI.kpi({ label: 'Expenditure pace', value: money(recentRate) + '/mo', icon: 'wallet', tone: 'purple', foot: `<span class="kpi-sub">${shift == null ? '—' : (shift >= 0 ? '+' : '') + U.pct(shift, 0) + ' vs earlier'}</span>` })}
         </div>
 
         <div class="dashboard-grid">
           ${UI.card({
-            title: 'Every month, in and out', sub: 'Fourteen months — the shape of the year',
+            title: 'Monthly income and expenditure', sub: 'Fourteen months of income against expenditure',
             className: 'chart-card',
             body: `<div class="chart-wrap tall" id="flowChart"></div>${C.chartLegend([{ name: 'In', color: C.P.teal }, { name: 'Out', color: C.P.orange }])}`,
           })}
           ${UI.card({
-            title: 'Where it went', sub: 'By spending group',
+            title: 'Expenditure by group', sub: 'Spending groups ranked by total',
             body: groupList.length ? groupList.slice(0, 7).map(groupBar).join('')
               : `<div class="empty-inline">No spending yet in this window.</div>`,
           })}
         </div>
 
         ${UI.card({
-          title: 'The lines worth knowing', sub: 'Every category in the last 180 days, largest first',
+          title: 'Expenditure by category', sub: 'All categories, last 180 days, ranked by total expenditure',
           actions: `<span class="card-pill">${I('filter', 14)} Largest 12</span>`,
           body: `<div class="table-wrap scroll-y"><table class="data-table">
             <thead><tr><th>Category</th><th class="num">Total</th><th class="num">Share of out</th><th class="num">Entries</th><th>Last seen</th></tr></thead>
@@ -213,7 +213,7 @@ window.M = window.M || {};
         })}
 
         ${UI.card({
-          title: 'The six answers to "where did it go"', sub: 'Biggest categories, how often they repeat, and what one of them costs',
+          title: 'Largest expenditure categories', sub: 'The six largest categories: total, frequency and average cost',
           actions: `<span class="card-pill">${I('target', 14)} Ranked by total</span>`,
           body: `<div class="table-wrap"><table class="data-table">
             <thead><tr><th>Category</th><th class="num">Total</th><th>Rhythm</th><th class="num">Average entry</th></tr></thead>
@@ -224,7 +224,7 @@ window.M = window.M || {};
 
         <div class="callout subtle">
           <span class="callout-icon">${I('sparkles', 18)}</span>
-          <div><strong>How to use this page.</strong><p>Read the keep rate first, then the largest group. If one line is over a quarter of everything you spent, that is the lever — a smaller line cannot move the same figure. Everything here updates the moment you add an entry anywhere else.</p></div>
+          <div><strong>Reading this page.</strong><p>Begin with the retention rate, then the largest group. If one category exceeds a quarter of total expenditure, it is the most effective place to reduce spending. All figures update immediately when an entry is added.</p></div>
         </div>`,
       after() {
         C.barChart(document.getElementById('flowChart'), {

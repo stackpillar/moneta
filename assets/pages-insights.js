@@ -80,7 +80,7 @@ window.M = window.M || {};
 
       <div class="callout subtle">
         <span class="callout-icon">${I('info', 18)}</span>
-        <div><strong>Group columns fill themselves.</strong><p>Each spending group is assigned from Settings, so this table mirrors the group totals on the Monthly sheet of your Excel tracker. The current month is highlighted.</p></div>
+        <div><strong>Group totals are calculated automatically.</strong><p>Each spending group is assigned from Settings, so this table shows the group totals for the year. The current month is highlighted.</p></div>
       </div>`;
 
     return {
@@ -166,7 +166,7 @@ window.M = window.M || {};
 
       <div class="callout subtle">
         <span class="callout-icon">${I('info', 18)}</span>
-        <div><strong>Pick any month.</strong><p>Use the month picker or the arrows to move through time. This page mirrors the Daily sheet in your Excel tracker, including the running net for the month.</p></div>
+        <div><strong>Select any month.</strong><p>Use the month picker or the arrows to move through time. This page shows every day of the month with the running net balance.</p></div>
       </div>`;
 
     return {
