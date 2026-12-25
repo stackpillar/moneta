@@ -1,0 +1,18 @@
+package app.moneta.finance;
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+  @Override
+  public void onCreate(Bundle savedInstanceState) {
+    /* Registers the installer so the web layer can raise the system update
+       screen when a newer APK has been downloaded. */
+    registerPlugin(InstallPlugin.class);
+    /* Keeps the unread count on the launcher icon. */
+    registerPlugin(BadgePlugin.class);
+    /* Turns the ledger open by fingerprint into a real, keystore-gated act. */
+    registerPlugin(BiometricPlugin.class);
+    super.onCreate(savedInstanceState);
+  }
+}

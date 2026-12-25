@@ -1,0 +1,88 @@
+apply plugin: 'com.android.application'
+
+/* The version comes from package.json so every build is newer than the last,
+     which Android requires before it will install an update over an existing
+     app. 1.0.4 -> versionCode 10004, versionName "1.0.4". */
+def monetaPackage = new groovy.json.JsonSlurper().parseText(new File(rootDir.parentFile, 'package.json').text)
+def monetaVersion = monetaPackage.version ?: '1.0.0'
+def monetaParts = monetaVersion.split('\\.')
+def monetaCode = 0
+monetaParts.each { part -> monetaCode = monetaCode * 100 + (part.isInteger() ? part.toInteger() : 0) }
+if (monetaCode < 1) { monetaCode = 1 }
+
+android {
+    namespace = "app.moneta.finance"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.moneta.finance"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode monetaCode
+        versionName monetaVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    /* --- Play Store signing -------------------------------------------------
+     A release build is signed with the upload key in keystores/moneta-upload.
+     keystore.properties, so the key path and passwords never live in the file.
+     Create it with tools/make-keystore.ps1.
+     Gradle still builds an unsigned release if the file is absent, so nothing
+     breaks before the key exists. */
+def keystorePropsFile = rootProject.file('keystore.properties')
+def hasKeystore = keystorePropsFile.exists()
+def keystoreProps = new Properties()
+if (hasKeystore) { keystoreProps.load(new FileInputStream(keystorePropsFile)) }
+
+signingConfigs {
+    if (hasKeystore) {
+        release {
+            storeFile rootProject.file(keystoreProps['storeFile'])
+            storePassword keystoreProps['storePassword']
+            keyAlias keystoreProps['keyAlias']
+            keyPassword keystoreProps['keyPassword']
+        }
+    }
+}
+
+buildTypes {
+    release {
+        minifyEnabled false
+        proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        if (hasKeystore) { signingConfig signingConfigs.release }
+    }
+}
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.biometric:biometric:1.1.0"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

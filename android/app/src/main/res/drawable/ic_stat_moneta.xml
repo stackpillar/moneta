@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The status-bar mark: Android draws a notification's small icon as a
+     monochrome silhouette, so this is a plain white M on a transparent field
+     rather than the coloured launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4.5,19.5V4.5h3.2L12,11.2l4.3,-6.7h3.2v15h-3.1v-9.6L12,16.6l-4.4,-6.7v9.6z" />
+</vector>

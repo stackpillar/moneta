@@ -1,0 +1,35 @@
+{
+  "name": "moneta",
+  "productName": "Moneta",
+  "version": "2.0.8",
+  "description": "Moneta — an offline personal finance tracker that mirrors your Excel workbook.",
+  "main": "electron/main.js",
+  "author": "Moneta",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "standalone": "node tools/build-standalone.js",
+    "build": "node tools/build-all.js",
+    "package": "electron-packager . Moneta --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=assets/icon.ico --ignore=\"^/dist\" --ignore=\"^/tools\" --ignore=\"^/data\" --ignore=\"^/node_modules\" --ignore=\"^/Moneta.html\" --ignore=\"^/package-lock.json\" --ignore=\"^/android\" --ignore=\"^/www\" --ignore=\"^/MOBILE.md\" --ignore=\"^/capacitor.config.json\" --ignore=\"^/capacitor.config.ts\" --ignore=\"^/assets/store\\.js\\.bak\" --ignore=\"^/assets/projects\\.full\\.js\" --ignore=\"^/assets/icon-512\\.png\" --ignore=\"^/assets/logo\\.png\" --ignore=\"^/features\\.html$\" --ignore=\"^/download\\.html$\" --ignore=\"^/faq\\.html$\" --ignore=\"^/about\\.html$\" --ignore=\"^/index\\.html$\"",
+    "smoke": "electron tools/smoke-test.js",
+    "features": "electron tools/features-test.js",
+    "apk": "node tools/build-apk.ps1",
+    "publish": "node tools/publish-update.js",
+    "test:notify": "electron tools/notify-test.js",
+    "test:all": "electron tools/smoke-test.js && electron tools/notify-test.js",
+    "publish:apk": "node tools/publish-apk.js"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.5.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/local-notifications": "^8.3.1"
+  }
+}

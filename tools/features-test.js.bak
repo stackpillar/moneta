@@ -1,0 +1,247 @@
+/* Feature checks for the newer Moneta flows: onboarding, month grouping,
+   directly-logged assets, spreadsheet import, and destructive-action safety.
+   Run with: electron tools/features-test.js */
+'use strict';
+
+const { app, BrowserWindow } = require('electron');
+const path = require('path');
+const os = require('os');
+const fs = require('fs');
+
+const ROOT = path.join(__dirname, '..');
+const consoleErrors = [];
+const failures = [];
+const PROFILE = path.join(os.tmpdir(), 'moneta-features-' + Date.now());
+fs.mkdirSync(PROFILE, { recursive: true });
+app.setPath('userData', PROFILE);
+
+function check(name, ok, detail) {
+  if (!ok) failures.push({ name, detail: detail == null ? null : detail });
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function evalInPage(win, expression) {
+  return win.webContents.executeJavaScript(expression);
+}
+
+/* Wait until a selector exists (or the timeout runs out). */
+async function waitFor(win, selector, timeout) {
+  const ms = timeout || 15000;
+  const started = Date.now();
+  while (Date.now() - started < ms) {
+    const found = await evalInPage(win, `!!document.querySelector(${JSON.stringify(selector)})`);
+    if (found) return true;
+    await sleep(120);
+  }
+  return false;
+}
+
+app.whenReady().then(async () => {
+  const win = new BrowserWindow({
+    show: false, width: 1440, height: 900,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  win.webContents.on('console-message', (event) => {
+    const text = String((event && event.message) || '');
+    const level = event && event.level;
+    if (level === 'error' || (level == null && /error/i.test(text))) consoleErrors.push(text);
+  });
+
+  const username = 'feat' + Math.random().toString(36).slice(2, 7);
+  const password = 'feature-pass-1';
+  const results = {};
+
+  try {
+    await win.loadFile(path.join(ROOT, 'index.html'));
+    await waitFor(win, '#authForm');
+
+    /* sign up a fresh account ------------------------------------------------ */
+    await evalInPage(win, `(() => {
+      document.getElementById('authUsername').value = ${JSON.stringify(username)};
+      document.getElementById('authPassword').value = ${JSON.stringify(password)};
+      document.getElementById('authConfirm').value = ${JSON.stringify(password)};
+      document.querySelector('[data-mode="signup"]').click();
+      document.getElementById('authForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      return true;
+    })()`);
+    const signedUp = await waitFor(win, '.app-shell', 20000);
+    check('fresh account signs in', signedUp, { username });
+
+    /* onboarding opened ------------------------------------------------------ */
+    const onboarding = await waitFor(win, '.modal', 8000);
+    results.onboarding = onboarding;
+    if (onboarding) {
+      /* fill the "about" step */
+      await evalInPage(win, `(() => {
+        const f = document.getElementById('onbForm');
+        if (f) { f.querySelector('[name="name"]').value = 'Feature Owner'; }
+        return true;
+      })()`);
+      /* step through to the categories step and add one */
+      for (let i = 0; i < 8; i++) {
+        const onCategories = await evalInPage(win, `(() => {
+          const f = document.getElementById('onbForm');
+          return !!(f && f.querySelector('[name="group"]'));
+        })()`);
+        if (onCategories) {
+          await evalInPage(win, `(() => {
+            const f = document.getElementById('onbForm');
+            f.querySelector('[name="name"]').value = 'Rent';
+            f.querySelector('[name="group"]').value = 'Bills & fees';
+            f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+            return true;
+          })()`);
+          await sleep(200);
+        }
+        const advanced = await evalInPage(win, `(() => {
+          const next = document.querySelector('[data-action="onboarding-next"]');
+          if (!next) return false;
+          next.click();
+          return true;
+        })()`);
+        if (!advanced) break;
+        await sleep(220);
+      }
+      await evalInPage(win, `(() => { const n = document.querySelector('[data-action="onboarding-next"]'); if (n) n.click(); return true; })()`);
+      await sleep(500);
+    }
+    const state = await evalInPage(win, `(() => ({
+      name: M.Store.get().config.name,
+      categories: M.Store.get().config.categories.map((c) => c.name),
+      groups: M.Store.get().config.groups,
+    }))()`);
+    results.details = state;
+    check('onboarding stores the owner and their own category',
+      state.name === 'Feature Owner' && state.categories.includes('Rent'), state);
+
+    /* month grouping --------------------------------------------------------- */
+    await evalInPage(win, `(() => {
+      M.Store.commit((st) => st.income.push({
+        id: 'future-month', date: '2027-03-09', amount: 5, source: 'Other', account: '', notes: 'next year',
+      }));
+      M.UI.render();
+      return true;
+    })()`);
+    const monthCheck = await evalInPage(win, `(() => {
+      location.hash = '#/income';
+      return true;
+    })()`);
+    await sleep(600);
+    const bands = await evalInPage(win, `(() => {
+      const labels = [...document.querySelectorAll('.month-band .month-toggle strong')].map((n) => n.textContent);
+      return { labels, hasFuture: labels.some((l) => /2027/.test(l)) };
+    })()`);
+    results.monthBands = bands;
+    check('a dated entry creates its own month section', bands.hasFuture, bands);
+
+    /* direct asset ----------------------------------------------------------- */
+    await evalInPage(win, `(() => {
+      M.Store.commit((st) => st.assets.push({
+        id: 'feat-asset', date: '2026-11-28', item: 'Sofa set', category: 'Furniture',
+        cost: 42000, value: 37000, status: 'Owned', notes: '',
+      }));
+      return true;
+    })()`);
+    const asset = await evalInPage(win, `(() => {
+      const summary = M.Store.assetsSummary();
+      const found = summary.items.find((a) => a.id === 'feat-asset');
+      return { found: !!found, origin: found && found.origin, counted: found ? found.value : null };
+    })()`);
+    results.asset = asset;
+    check('assets can be logged without a spending row', asset.found && asset.origin === 'Logged directly', asset);
+
+    /* spreadsheet import ----------------------------------------------------- */
+    const csv = 'Date,Source,Account,Amount,Notes\n'
+      + '2026-11-02,Salary,M-Pesa,90000,Imported one\n'
+      + '2026-11-03,Salary,M-Pesa,1000,Imported two\n'
+      + 'not a row at all\n';
+    await evalInPage(win, `(() => { M.Import.open(); return true; })()`);
+    await sleep(400);
+    const fileSet = await evalInPage(win, `(async () => {
+      const text = ${JSON.stringify(csv)};
+      const file = new File([text], 'import.csv', { type: 'text/csv' });
+      const input = document.getElementById('importFile');
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(900);
+    results.mappingStep = await evalInPage(win, `!!document.getElementById('importSheet')`);
+    await evalInPage(win, `(() => { document.querySelector('[data-target="income"]')?.click(); return true; })()`);
+    await sleep(400);
+    const mapping = await evalInPage(win, `M.Sheets.guessMapping(['Date','Source','Account','Amount','Notes'], 'income')`);
+    results.mapping = mapping;
+    await evalInPage(win, `(() => { document.querySelector('[data-action="import-preview"]')?.click(); return true; })()`);
+    await sleep(600);
+    const preview = await evalInPage(win, `(() => ({
+      rows: document.querySelectorAll('.import-preview .data-table tbody tr').length,
+      skipped: (document.querySelector('.import-problems') || {}).textContent || '',
+    }))()`);
+    results.preview = preview;
+    await evalInPage(win, `(() => { document.querySelector('[data-action="import-confirm"]')?.click(); return true; })()`);
+    await sleep(700);
+    const imported = await evalInPage(win, `(() => ({
+      imported: M.Store.get().income.filter((t) => /^Imported/.test(t.notes)).length,
+      remembered: M.Store.get().config.incomeSources.includes('Salary'),
+    }))()`);
+    results.imported = imported;
+    check('import maps the columns itself',
+      results.mappingStep && mapping.date === 0 && mapping.amount === 3, { mappingStep: results.mappingStep, mapping });
+    check('import preview shows only valid rows', preview.rows === 2, preview);
+    check('good rows land and new values are remembered', imported.imported === 2 && imported.remembered, imported);
+
+    /* delete asks and can be undone ------------------------------------------ */
+    const deleteFlow = await evalInPage(win, `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const id = M.Store.get().income.find((t) => t.notes === 'Imported one').id;
+      window.deleted = null;
+      const button = [...document.querySelectorAll('[data-action="delete-income"]')].find((b) => b.dataset.id === id);
+      if (!button) return { noButton: true };
+      button.click();
+      await sleep(400);
+      const asked = !!(document.querySelector('.modal') && document.body.innerText.includes('Delete this income entry'));
+      const confirmButton = [...document.querySelectorAll('.modal-foot button')].find((b) => /delete/i.test(b.textContent));
+      if (confirmButton) confirmButton.click();
+      await sleep(500);
+      const gone = !M.Store.get().income.some((t) => t.id === id);
+      const undo = document.querySelector('.toast-undo');
+      if (undo) undo.click();
+      await sleep(400);
+      const back = M.Store.get().income.some((t) => t.id === id);
+      window.deleted = null;
+      return { asked, gone, back };
+    })()`);
+    results.deleteFlow = deleteFlow;
+    check('a delete asks first, then can be undone',
+      deleteFlow.asked && deleteFlow.gone && deleteFlow.back, deleteFlow);
+
+    /* clear everything asks twice -------------------------------------------- */
+    const clearFlow = await evalInPage(win, `(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      location.hash = '#/settings';
+      await sleep(500);
+      document.querySelector('[data-action="clear-data"]')?.click();
+      await sleep(400);
+      const first = !!document.querySelector('.modal');
+      const go = [...document.querySelectorAll('.modal-foot button')].find((b) => /continue|clear/i.test(b.textContent));
+      if (go) go.click();
+      await sleep(400);
+      const second = !!document.getElementById('clearDataForm');
+      return { first, second };
+    })()`);
+    results.clearFlow = clearFlow;
+    check('clearing everything asks twice', clearFlow.first && clearFlow.second, clearFlow);
+    await evalInPage(win, `(() => { document.querySelector('.modal [data-action="close-modal"]')?.click(); return true; })()`);
+
+    check('no console errors', consoleErrors.length === 0, consoleErrors);
+    console.log(JSON.stringify({ ok: failures.length === 0, failures, results, consoleErrors }, null, 2));
+  } catch (error) {
+    failures.push({ name: 'uncaught', detail: String((error && error.stack) || error) });
+    console.log(JSON.stringify({ ok: false, failures, results, consoleErrors }, null, 2));
+  }
+
+  app.exit(failures.length === 0 ? 0 : 1);
+});

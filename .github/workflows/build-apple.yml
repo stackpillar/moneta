@@ -1,0 +1,114 @@
+name: Build Apple apps (macOS + iOS unsigned)
+
+# Moneta's desktop and Android builds are made on the Windows workstation, but
+# Apple targets can only be built on macOS — so this workflow runs on a macOS
+# GitHub runner instead:
+#   - Mac: a universal .app (Apple Silicon + Intel), zipped with ditto so the
+#     framework symlinks survive. Unsigned: it opens via right-click → Open.
+#   - iPhone: an unsigned .ipa. It builds and is archived for inspection, but
+#     iOS will not install it on a real device without an Apple Developer
+#     signing identity — that step needs a paid developer account and is
+#     deliberately not faked here.
+# Run manually from the Actions tab, or it runs whenever a release is published
+# and attaches both artifacts to that release.
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apple-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-app:
+    name: macOS app (universal)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Package Moneta for macOS (universal)
+        run: |
+          npx electron-packager . Moneta \
+            --platform=darwin --arch=universal \
+            --out=dist-ci --overwrite \
+            --icon=assets/icon.icns \
+            --ignore="^/dist" --ignore="^/dist-ci" --ignore="^/tools" \
+            --ignore="^/data" --ignore="^/node_modules" --ignore="^/.github" \
+            --ignore="^/Moneta.html" --ignore="^/package-lock.json" \
+            --ignore="^/android" --ignore="^/ios" --ignore="^/www" \
+            --ignore="^/MOBILE.md" --ignore="^/capacitor.config.json" \
+            --ignore="^/capacitor.config.ts" \
+            --ignore="^/assets/store\\.js\\.bak" \
+            --ignore="^/assets/projects\\.full\\.js" \
+            --ignore="^/features\\.html$" --ignore="^/download\\.html$" \
+            --ignore="^/faq\\.html$" --ignore="^/about\\.html$" \
+            --ignore="^/index\\.html$"
+      - name: Zip the app (ditto keeps symlinks intact)
+        run: |
+          cd dist-ci
+          ditto -c -k --keepParent Moneta-darwin-universal Moneta-darwin-universal.zip
+          ls -lh Moneta-darwin-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moneta-macOS-universal
+          path: dist-ci/Moneta-darwin-universal.zip
+          if-no-files-found: error
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist-ci/Moneta-darwin-universal.zip --clobber --repo "${{ github.repository }}"
+
+  ios-app:
+    name: iOS app (unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the web assets (www/)
+        run: node tools/build-mobile.js
+      - name: Add and sync the iOS project if needed
+        run: |
+          if [ ! -d ios ]; then npx cap add ios; fi
+          npx cap sync ios
+      - name: Build unsigned IPA
+        run: |
+          cd ios/App
+          pod install
+          xcodebuild -workspace App.xcworkspace -scheme App \
+            -sdk iphoneos -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          echo "Built: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          ditto -c -k --keepParent Payload "${{ github.workspace }}/Moneta-ios-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moneta-iOS-unsigned
+          path: Moneta-ios-unsigned.ipa
+          if-no-files-found: error
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" Moneta-ios-unsigned.ipa --clobber --repo "${{ github.repository }}"
