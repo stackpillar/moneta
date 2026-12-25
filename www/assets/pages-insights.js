@@ -322,11 +322,18 @@ window.M = window.M || {};
     strength: { label: 'Trend Strength', icon: 'trendUp' },
     correlation: { label: 'Correlation', icon: 'trendUp' },
   };
+  const TREND_VIEWS = {
+    month: () => monthlyView(),
+    day: () => dailyView(),
+    year: () => yearlyView(),
+  };
+  const TREND_LABELS = { month: 'Month', day: 'Day', year: 'Year' };
 
   M.Pages.trends = function () {
     const grain = UI.state.trendsGrain || 'month';
     const sub = UI.state.trendsSub || 'overview';
     const view = (TREND_VIEWS[grain] || TREND_VIEWS.month)();
+    const activeSub = sub === 'strength' ? trendStrength() : sub === 'correlation' ? correlationHeatmap() : null;
     const dial = ['month', 'day', 'year'].map((g) => `<button class="dial-btn${grain === g ? ' active' : ''}"
         type="button" role="tab" aria-selected="${grain === g}" data-action="trends-grain" data-grain="${g}">${TREND_LABELS[g]}</button>`).join('');
     const subTabs = Object.entries(TREND_SUB).map(([key, item]) => `
@@ -341,14 +348,15 @@ window.M = window.M || {};
           actions: `<div class="dial" role="tablist" aria-label="Time span">${dial}</div>
             <div class="sub-tabs" role="tablist" aria-label="Trend views">${subTabs}</div>`,
         })}
-        ${view.head ? `<div class="trend-caption">
+        ${sub === 'overview' && view.head ? `<div class="trend-caption">
             <strong>${TREND_LABELS[grain]} view</strong>
             <span>${view.head.subtitle}</span>
           </div>
           <div class="trend-actions">${view.head.actions || ''}</div>` : ''}
-        ${sub === 'overview' ? view.html : sub === 'strength' ? trendStrength().html : correlationHeatmap().html}`,
+        ${sub === 'overview' ? view.html : activeSub ? activeSub.html : ''}`,
       after() {
-        if (view.after) view.after();
+        if (sub === 'overview') { if (view.after) view.after(); }
+        else if (activeSub && activeSub.after) activeSub.after();
       },
     };
   };
@@ -626,7 +634,7 @@ window.M = window.M || {};
   function correlationHeatmap() {
     const stats = S.get();
     const monthly = S.monthlySeries(12, U.currentMonthKey(), stats) || [];
-    if (!monthly.length || monthly.length < 3) return '';
+    if (!monthly.length || monthly.length < 3) return { html: `<div class="callout subtle"><span class="callout-icon">${I('info', 18)}</span><div><strong>Not enough data yet.</strong><p>Correlation needs at least 3 months of entries. Keep tracking and this view will fill in.</p></div></div>`, head: { eyebrow: 'INSIGHTS', title: 'Correlation', subtitle: '' }, after() {} };
 
     /* Calculate correlations between different metrics */
     const metrics = ['income', 'spending', 'net', 'savingsRate', 'entries'];
@@ -764,7 +772,7 @@ window.M = window.M || {};
   function trendStrength() {
     const stats = S.get();
     const monthly = S.monthlySeries(6, U.currentMonthKey(), stats) || [];
-    if (!monthly.length || monthly.length < 3) return '';
+    if (!monthly.length || monthly.length < 3) return { html: `<div class="callout subtle"><span class="callout-icon">${I('info', 18)}</span><div><strong>Not enough data yet.</strong><p>Trend strength needs at least 3 months of entries. Keep tracking and this view will fill in.</p></div></div>`, head: { eyebrow: 'INSIGHTS', title: 'Trend Strength', subtitle: '' }, after() {} };
 
     let totalIncome = 0, totalSpending = 0, totalNet = 0;
     let incomeCount = 0, spendingCount = 0;

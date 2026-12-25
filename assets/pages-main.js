@@ -392,7 +392,7 @@ window.M = window.M || {};
         <div style="width: 100%; padding: 8px 0;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
             <span style="font-size: 13px; color: #666;">50% less spending</span>
-            <span class="num">${d.current.income > 0 ? '+' + Math.min(6, Math.round(d.current.income * 0.5 / Math.max(d.current.typicalSpending, 1))) + 'mo' : '—'}</span>
+            <span class="num">${d.current.income > 0 ? '+' + Math.min(6, Math.round(d.current.income * 0.5 / Math.max(d.typicalSpending, 1))) + 'mo' : '—'}</span>
           </div>
           <div style="background: #f0f0f0; height: 8px; border-radius: 4px; overflow: hidden;">
             <div style="width: ${d.current.income > 0 ? '70%' : '0%'}; height: 100%; background: ${d.current.income > 0 ? C.P.teal : '#ccc'}"></div>
@@ -405,9 +405,9 @@ window.M = window.M || {};
       <div class="kpi-grid three">
         ${UI.kpi({ label: 'Net month', value: money(d.current.net), icon: 'wallet', tone: 'teal', dark: true,
           foot: `<span class="kpi-sub">${d.current.net >= 0 ? 'Surplus' : 'Shortfall'} ${U.fmtMoney(Math.abs(d.current.net))}/mo</span>` })}
-        ${UI.kpi({ label: 'Savings pace', value: monthsToGoal == null ? '—' : money(monthsToGoal > 0 ? d.current.savings * Math.max(1, monthsToGoal) : 0), icon: 'target', tone: 'purple', dark: true,
+        ${UI.kpi({ label: 'Savings pace', value: monthsToGoal == null ? '—' : money(monthsToGoal > 0 ? d.savings * Math.max(1, monthsToGoal) : 0), icon: 'target', tone: 'purple', dark: true,
           foot: `<span class="kpi-sub">${monthsToGoal == null ? 'Need 3+ months of surplus' : 'About ' + monthsToGoal + ' month' + (monthsToGoal === 1 ? '' : 's')}</span>` })}
-        ${UI.kpi({ label: 'Spend rate', value: money(current.typicalSpending), icon: 'spending', tone: 'orange', dark: true,
+        ${UI.kpi({ label: 'Spend rate', value: money(d.typicalSpending), icon: 'spending', tone: 'orange', dark: true,
           foot: `<span class="kpi-sub">${d.cushion != null ? d.cushion.toFixed(1) : '—'} months ${d.cushion != null ? 'cushion at current rate' : 'needs calibration'}</span>` })}
       </div>
       <div class="settings-sub" style="margin-top: 12px;">Predictions</div>
@@ -422,10 +422,10 @@ window.M = window.M || {};
 
       <div class="settings-sub" style="margin-top: 20px;">Predictions</div>
       <div class="kpi-grid three">
-        ${UI.kpi({ label: 'Confidence', value: d.dataQuality === 0 ? 'High' : d.dataQuality <= 2 ? 'Medium' : 'Low', icon: 'check', tone: d.dataQuality === 0 ? 'green' : d.dataQuality <= 2 ? 'teal' : 'orange', dark: true,
-          foot: `${d.dataQuality === 0 ? 'Complete data' : d.dataQuality + ' missing dates'} • ${d.recent.length} recent entries` })}
+        ${UI.kpi({ label: 'Confidence', value: h.dataQuality === 0 ? 'High' : h.dataQuality <= 2 ? 'Medium' : 'Low', icon: 'check', tone: h.dataQuality === 0 ? 'green' : h.dataQuality <= 2 ? 'teal' : 'orange', dark: true,
+          foot: `${h.dataQuality === 0 ? 'Complete data' : h.dataQuality + ' missing dates'} • ${d.recent.length} recent entries` })}
         ${UI.kpi({ label: 'Forecast', icon: 'target', tone: 'purple', dark: true,
-          value: monthsToGoal != null ? money(Math.max(0, d.current.savings * Math.max(1, monthsToGoal))) : 'Set goal +3mo surplus',
+          value: monthsToGoal != null ? money(Math.max(0, d.savings * Math.max(1, monthsToGoal))) : 'Set goal +3mo surplus',
           foot: monthsToGoal != null ? 'Target in ' + monthsToGoal + ' month' + (monthsToGoal === 1 ? '' : 's') : 'Need more data' })}
         ${UI.kpi({ label: 'Stability', value: d.monthly.length > 3 ? (d.monthly.every(m => m.net === d.monthly[0].net) ? 'Stable' : 'Varied') : 'Insufficient', icon: 'trendUp', tone: d.monthly.length > 3 ? (d.monthly.every(m => m.net === d.monthly[0].net) ? 'green' : 'orange') : 'gray', dark: true,
           foot: d.monthly.length > 3 ? d.monthly.length + ' months tracked' : 'Add more months of data' })}
