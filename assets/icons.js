@@ -42,6 +42,7 @@ window.M = window.M || {};
     pieChart: '<path d="M21.2 15.9A10 10 0 1 1 8.1 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10Z"/>',
     lineChart: '<path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/>',
     layers: '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+    activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
     /* Money in on top, money out below, one ledger in the middle: the whole
        point of the Flow page in one glyph. */
     flow: '<path d="M3 7h13l-3-3"/><path d="M21 17H8l3 3"/><path d="M6 21V11"/><path d="M18 3v10"/>',

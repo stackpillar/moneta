@@ -314,48 +314,61 @@ window.M = window.M || {};
   });
 
   /* ================================================================= trends */
-  /* One page, three sizes of the same idea. Month, day and year were one
-     concept split three ways for no reason a reader could see: nobody arrives
-     knowing whether they want "monthly" or "daily" — they want the trend and
-     then choose the zoom. The old routes still land here with the right dial. */
-  const TREND_VIEWS = {
-    month: () => monthlyView(),
-    day: () => dailyView(),
-    year: () => yearlyView(),
+  /* Trends hub: Overview (month/day/year grain), Trend Strength and
+     Correlation are sub-tabs inside Trends — they exist, but they are
+     deliberately not separate items in the nav panel. */
+  const TREND_SUB = {
+    overview: { label: 'Overview', icon: 'trends' },
+    strength: { label: 'Trend Strength', icon: 'trendUp' },
+    correlation: { label: 'Correlation', icon: 'trendUp' },
   };
-  const TREND_LABELS = { month: 'Month', day: 'Day', year: 'Year' };
 
   M.Pages.trends = function () {
     const grain = UI.state.trendsGrain || 'month';
+    const sub = UI.state.trendsSub || 'overview';
     const view = (TREND_VIEWS[grain] || TREND_VIEWS.month)();
     const dial = ['month', 'day', 'year'].map((g) => `<button class="dial-btn${grain === g ? ' active' : ''}"
         type="button" role="tab" aria-selected="${grain === g}" data-action="trends-grain" data-grain="${g}">${TREND_LABELS[g]}</button>`).join('');
+    const subTabs = Object.entries(TREND_SUB).map(([key, item]) => `
+      <button class="sub-tab${sub === key ? ' active' : ''}" type="button" data-action="trends-sub" data-sub="${key}">
+        ${I(item.icon, 14)} ${item.label}
+      </button>`).join('');
     return {
       html: `
         ${UI.pageHead({
           eyebrow: 'FORWARD & BACK', title: 'Trends',
           subtitle: 'The same ledger at three sizes — month by month, day by day, year by year.',
-          actions: `<div class="dial" role="tablist" aria-label="Time span">${dial}</div>`,
+          actions: `<div class="dial" role="tablist" aria-label="Time span">${dial}</div>
+            <div class="sub-tabs" role="tablist" aria-label="Trend views">${subTabs}</div>`,
         })}
         ${view.head ? `<div class="trend-caption">
             <strong>${TREND_LABELS[grain]} view</strong>
             <span>${view.head.subtitle}</span>
           </div>
           <div class="trend-actions">${view.head.actions || ''}</div>` : ''}
-        ${view.html}`,
-      after() { if (view.after) view.after(); },
+        ${sub === 'overview' ? view.html : sub === 'strength' ? trendStrength().html : correlationHeatmap().html}`,
+      after() {
+        if (view.after) view.after();
+      },
     };
   };
+
+  function correlationAfter() { /* heatmap is static table; nothing to init */ }
 
   UI.action('trends-grain', (el) => {
     UI.state.trendsGrain = el.dataset.grain;
     UI.refresh();
   });
 
+  UI.action('trends-sub', (el) => {
+    UI.state.trendsSub = el.dataset.sub;
+    UI.refresh();
+  });
+
   /* Old bookmarks and old links keep working. */
-  M.Pages.monthly = function () { UI.state.trendsGrain = 'month'; return M.Pages.trends(); };
-  M.Pages.daily = function () { UI.state.trendsGrain = 'day'; return M.Pages.trends(); };
-  M.Pages.yearly = function () { UI.state.trendsGrain = 'year'; return M.Pages.trends(); };
+  M.Pages.monthly = function () { UI.state.trendsGrain = 'month'; UI.state.trendsSub = 'overview'; return M.Pages.trends(); };
+  M.Pages.daily = function () { UI.state.trendsGrain = 'day'; UI.state.trendsSub = 'overview'; return M.Pages.trends(); };
+  M.Pages.yearly = function () { UI.state.trendsGrain = 'year'; UI.state.trendsSub = 'overview'; return M.Pages.trends(); };
 
   /* ================================================================== people */
   /* The fund ledger. A fund's money is not the reader's, so this section says
@@ -607,16 +620,19 @@ window.M = window.M || {};
   });
 
   /* ================================================================= correlation heatmap */
-  /* Visualizes correlations between different financial metrics over time */
+  /* Correlation matrix: how financial metrics move together over time.
+     Clean diverging scale — teal for positive, red for negative, neutral
+     for near zero — with the strongest relationship called out above. */
   function correlationHeatmap() {
     const stats = S.get();
     const monthly = S.monthlySeries(12, U.currentMonthKey(), stats) || [];
-    if (!monthly.length) return '';
+    if (!monthly.length || monthly.length < 3) return '';
 
     /* Calculate correlations between different metrics */
     const metrics = ['income', 'spending', 'net', 'savingsRate', 'entries'];
+    const labels = ['Income', 'Spending', 'Net', 'Savings Rate', 'Entries'];
     const data = {};
-    
+
     metrics.forEach((m1, i) => {
       metrics.forEach((m2, j) => {
         const key = `${m1}-vs-${m2}`;
@@ -630,51 +646,65 @@ window.M = window.M || {};
       });
     });
 
-    /* Build heatmap with color coding */
-    const getCorrClass = (corr) => {
-      if (corr === 1) return 'corr-diagonal';
-      if (corr > 0.7) return 'corr-high';
-      if (corr > 0.3) return 'corr-mid';
-      if (corr > 0) return 'corr-low';
-      if (corr > -0.3) return 'corr-neg-low';
-      if (corr > -0.7) return 'corr-neg-mid';
-      return 'corr-neg-high';
+    /* Diverging color class for a correlation coefficient. */
+    const corrClass = (c) => {
+      if (c === 1) return 'corr-self';
+      if (c >= 0.7) return 'corr-strong-pos';
+      if (c >= 0.3) return 'corr-mid-pos';
+      if (c > 0) return 'corr-weak-pos';
+      if (c > -0.3) return 'corr-neutral';
+      if (c > -0.7) return 'corr-mid-neg';
+      return 'corr-strong-neg';
     };
 
-    const labels = ['Income', 'Spending', 'Net', 'Savings\nRate', 'Entries'];
+    /* Find the strongest off-diagonal relationship. */
+    let strongest = { a: 0, b: 1, c: 0 };
+    metrics.forEach((_, i) => {
+      metrics.forEach((_, j) => {
+        if (i < j && Math.abs(data[`${metrics[i]}-vs-${metrics[j]}`]) > Math.abs(strongest.c)) {
+          strongest = { a: i, b: j, c: data[`${metrics[i]}-vs-${metrics[j]}`] };
+        }
+      });
+    });
+
     const rows = metrics.map((m, i) => {
       const cells = metrics.map((m2, j) => {
         const key = `${m}-vs-${m2}`;
         const corr = data[key];
         const val = corr !== null ? corr.toFixed(2) : '—';
-        const cls = getCorrClass(corr === null ? 0 : corr);
-        const title = corr === null ? '-' : `${labels[i]} vs ${labels[j]}: ${(corr * 100).toFixed(1)}%`;
-        return `<td class="${cls}" title="${title}">${val}</td>`;
+        return `<td class="${corrClass(corr === null ? 0 : corr)}" title="${labels[i]} vs ${labels[j]}: ${(corr * 100).toFixed(1)}%">${val}</td>`;
       }).join('');
-      return `<tr>${metrics[i] === 'income' ? `<th>${labels[i]}</th>` : `<td class="label">${labels[i]}</td>`}${cells}</tr>`;
+      return `<tr><th class="row-label">${labels[i]}</th>${cells}</tr>`;
     }).join('');
 
     const head = {
       eyebrow: 'INSIGHTS',
-      title: 'Correlation Analysis',
-      subtitle: 'How different financial metrics relate to each other',
+      title: 'Correlation',
+      subtitle: 'How your financial metrics move together over the last 12 months.',
     };
+
+    const insight =
+      strongest.c >= 0.5
+        ? `<strong>${labels[strongest.a]} and ${labels[strongest.b]}</strong> move together (${(strongest.c * 100).toFixed(0)}% correlation). When one goes up, the other tends to follow.`
+        : strongest.c <= -0.5
+        ? `<strong>${labels[strongest.a]} and ${labels[strongest.b]}</strong> move in opposite directions (${(strongest.c * 100).toFixed(0)}% correlation). When one rises, the other tends to fall.`
+        : 'No single pair of metrics shows a strong relationship — your income, spending, savings and entries move fairly independently.';
 
     return {
       html: `
-        <div class="kpi-grid four">
-          ${UI.kpi({ label: 'Strongest correlation', value: 'Income ↔ Spending', icon: 'trendUp', tone: 'purple', dark: true })}
-          ${UI.kpi({ label: 'Savings rate', value: 'Income ÷ Spending', icon: 'target', tone: 'teal', dark: true })}
-          ${UI.kpi({ label: 'Entry consistency', icon: 'check', tone: 'green', dark: true,
-            value: stats.income.filter?.length === stats.spending.filter?.length ? '✓' : '—',
-            foot: 'Balanced entries' })}
-          ${UI.kpi({ label: 'Data points', value: String(monthly.length), icon: 'barChart', tone: 'navy', dark: true })}
+        <div class="insight-strip">
+          <span class="insight-icon">${I('link', 16)}</span>
+          <div class="insight-copy">
+            <strong>Strongest relationship.</strong> ${insight}
+          </div>
         </div>
 
         <div class="card">
-          <div class="chart-wrap">
-            <table class="data-table corr-heatmap">
-              <thead><tr><th></th>${metrics.map((m) => `<th class="label">${labels[metrics.indexOf(m)]}</th>`).join('')}</tr></thead>
+          <div class="chart-wrap corr-container">
+            <table class="corr-table">
+              <thead>
+                <tr><th class="corr-th-empty"></th>${metrics.map((m) => `<th class="corr-th">${labels[metrics.indexOf(m)]}</th>`).join('')}</tr>
+              </thead>
               <tbody>${rows}</tbody>
             </table>
           </div>
@@ -682,15 +712,22 @@ window.M = window.M || {};
 
         <div class="callout subtle">
           <span class="callout-icon">${I('info', 18)}</span>
-          <div><strong>Correlation values.</strong><p>Each cell shows the correlation coefficient between two metrics. Values closer to ±1.0 indicate stronger relationships. Green = spend drives income, red = income drives spending.</p></div>
+          <div>
+            <strong>How to read this.</strong>
+            <p>Each cell shows the correlation coefficient between two metrics over the past 12 months. Values close to 1.0 mean they move together; values close to -1.0 mean they move in opposite directions. Values near 0 mean there is no clear relationship.</p>
+          </div>
         </div>
       `,
       head,
+      after() {
+        /* Nothing to init — the table is static markup. */
+      },
     };
   }
 
   M.Pages.correlation = function () {
-    return correlationHeatmap();
+    const c = correlationHeatmap();
+    return { html: c.html, head: c.head, after: c.after };
   };
 
   UI.action('export-correlation', () => {
@@ -721,7 +758,9 @@ window.M = window.M || {};
   });
 
   /* ================================================================= trend strength */
-  /* Analyzes the strength and direction of financial trends */
+  /* Trend strength: direction and momentum of income, spending and net
+     over the last 6 months, drawn as a line chart with per-metric
+     summaries. */
   function trendStrength() {
     const stats = S.get();
     const monthly = S.monthlySeries(6, U.currentMonthKey(), stats) || [];
@@ -743,59 +782,83 @@ window.M = window.M || {};
     const incomeTrend = M.Analysis && M.Analysis.forecast ? M.Analysis.forecast(monthly.map((m) => ({ ...m, amount: m.income })), null, 1) : null;
     const spendingTrend = M.Analysis && M.Analysis.forecast ? M.Analysis.forecast(monthly.map((m) => ({ ...m, amount: m.spending })), null, 1) : null;
 
-    const getTrendDir = (trend) => {
-      if (!trend) return '—';
-      return trend.trend > 0 ? 'rising' : trend.trend < 0 ? 'falling' : 'stable';
+    const trendDir = (t) => {
+      if (!t) return { word: '—', tone: 'gray', sign: '' };
+      return t.trend > 0 ? { word: 'Rising', tone: 'green', sign: '+' }
+        : t.trend < 0 ? { word: 'Falling', tone: 'red', sign: '−' }
+        : { word: 'Stable', tone: 'teal', sign: '' };
     };
+    const iDir = trendDir(incomeTrend);
+    const sDir = trendDir(spendingTrend);
+    const netDir = avgNet >= 0 ? { word: 'Surplus', tone: 'teal', sign: '+' }
+      : { word: 'Shortfall', tone: 'red', sign: '−' };
 
     const confidence = Math.min(100, Math.round((monthly.length / 6) * 100));
 
-    const html = `
-      <div class="kpi-grid three">
-        ${UI.kpi({ label: 'Income trend', value: getTrendDir(incomeTrend), icon: 'trendUp', tone: 'green', dark: true,
-          foot: incomeTrend ? ` ${incomeTrend.trend > 0 ? '+' : ''}${Math.abs(incomeTrend.trend).toFixed(0)}/mo` : 'Insufficient data' })}
-        ${UI.kpi({ label: 'Spending trend', value: getTrendDir(spendingTrend), icon: 'spending', tone: 'orange', dark: true,
-          foot: spendingTrend ? ` ${spendingTrend.trend > 0 ? '+' : ''}${Math.abs(spendingTrend.trend).toFixed(0)}/mo` : 'Insufficient data' })}
-        ${UI.kpi({ label: 'Net trend', value: avgNet >= 0 ? 'positive' : 'negative', icon: 'wallet', tone: avgNet >= 0 ? 'teal' : 'red', dark: true,
-          foot: `Average ${U.fmtMoney(Math.abs(avgNet))}/mo ${avgNet >= 0 ? 'surplus' : 'shortfall'}` })}
-      </div>
-
-      <div class="card">
-        <div class="chart-wrap">
-          <div class="kpi-grid two">
-            ${UI.kpi({ label: 'Data points', value: String(monthly.length), icon: 'barChart', tone: 'navy', dark: true,
-              foot: `${monthly.length} months of tracked data` })}
-            ${UI.kpi({ label: 'Confidence', value: `${confidence}%`, icon: 'check', tone: confidence > 80 ? 'green' : confidence > 50 ? 'teal' : 'orange', dark: true,
-              foot: `Based on ${monthly.length} months` })}
-          </div>
-          <div style="height: 200px;">
-            ${incomeTrend || spendingTrend ? C.lineChart(document.createElement('div'), {
-              labels: monthly.map((m) => U.monthShort(m.key)),
-              series: [
-                ...(incomeTrend ? [{ name: 'Income', values: monthly.map((m) => m.income), color: C.P.teal }] : []),
-                ...(spendingTrend ? [{ name: 'Spending', values: monthly.map((m) => m.spending), color: C.P.orange }] : [])
-              ],
-              height: 180,
-              format: (v) => U.fmtMoney(v)
-            }) : '<p class="muted">Add 6+ months of data for trend analysis</p>' }
-          </div>
-        </div>
-        <div class="callout subtle">
-          <span class="callout-icon">${I('info', 18)}</span>
-          <div><strong>Trend analysis.</strong><p>Shows income, spending and net trends over the last 6 months. Direction indicates whether values are rising, falling, or stable.</p></div>
-        </div>
-      </div>
-    `;
+    const head = {
+      eyebrow: 'INSIGHTS',
+      title: 'Trend Strength',
+      subtitle: 'Direction and momentum of your money over the last 6 months.',
+    };
 
     return {
-      html,
-      head: {
-        eyebrow: 'INSIGHTS', title: 'Trend Strength', subtitle: '6-month trend analysis of your financial patterns',
+      html: `
+        <div class="trend-summary">
+          <div class="trend-metric">
+            <div class="trend-metric-label">Income</div>
+            <div class="trend-metric-value">${U.fmtMoney(avgIncome)} <span class="trend-dir ${iDir.tone}">${iDir.sign}${Math.abs(incomeTrend ? incomeTrend.trend : 0).toFixed(0)}/mo · ${iDir.word}</span></div>
+          </div>
+          <div class="trend-metric">
+            <div class="trend-metric-label">Spending</div>
+            <div class="trend-metric-value">${U.fmtMoney(avgSpending)} <span class="trend-dir ${sDir.tone}">${sDir.sign}${Math.abs(spendingTrend ? spendingTrend.trend : 0).toFixed(0)}/mo · ${sDir.word}</span></div>
+          </div>
+          <div class="trend-metric">
+            <div class="trend-metric-label">Net</div>
+            <div class="trend-metric-value">${U.fmtMoney(Math.abs(avgNet))} <span class="trend-dir ${netDir.tone}">${netDir.sign}${Math.abs(avgNet).toFixed(0)}/mo · ${netDir.word}</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="chart-wrap"><div id="trendChart" style="width:100%;height:260px"></div></div>
+        </div>
+
+        <div class="kpi-grid two">
+          ${UI.kpi({ label: 'Data points', value: String(monthly.length), icon: 'barChart', tone: 'navy', foot: `${monthly.length} months tracked` })}
+          ${UI.kpi({ label: 'Confidence', value: `${confidence}%`, icon: 'check', tone: confidence > 80 ? 'green' : confidence > 50 ? 'teal' : 'orange', foot: `Based on ${monthly.length} months` })}
+        </div>
+
+        <div class="callout subtle">
+          <span class="callout-icon">${I('info', 18)}</span>
+          <div>
+            <strong>What this tells you.</strong>
+            <p>${incomeTrend && spendingTrend
+              ? `Income is ${iDir.word.toLowerCase()} while spending is ${sDir.word.toLowerCase()}. ${avgNet >= 0 ? 'You are building a surplus each month.' : 'You are spending more than you earn — the net is negative.'}`
+              : 'Add 6 months of data to see trend strength.'}</p>
+          </div>
+        </div>
+      `,
+      head,
+      after() {
+        const el = document.getElementById('trendChart');
+        if (!el) return;
+        const labels = monthly.map((m) => U.monthShort(m.key));
+        const series = [
+          { name: 'Income', values: monthly.map((m) => m.income), color: C.P.teal },
+          { name: 'Spending', values: monthly.map((m) => m.spending), color: C.P.orange },
+          { name: 'Net', values: monthly.map((m) => m.net), color: C.P.navy },
+        ];
+        C.lineChart(el, {
+          labels,
+          series,
+          height: 220,
+          format: (v) => U.fmtMoney(v),
+        });
       },
     };
   }
 
   M.Pages.trendStrength = function () {
-    return trendStrength();
+    const t = trendStrength();
+    return { html: t.html, head: t.head, after: t.after };
   };
 })(window.M);

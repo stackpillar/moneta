@@ -228,6 +228,7 @@ window.M = window.M || {};
     const monthsToGoal = remaining > 0 && recentNet > 0 ? Math.ceil(remaining / recentNet) : null;
     const mixTotal = U.sum(d.mix, (x) => x.value);
     const maxComp = Math.max(d.bd.savings, d.bd.assets, d.bd.owedToMe, Math.abs(d.bd.iOwe), 1);
+    const sub = UI.state.dashboardSub || 'overview';
 
     const compRow = (label, value, color, icon) => {
       const w = Math.min(100, Math.abs(value) / maxComp * 100);
@@ -250,17 +251,17 @@ window.M = window.M || {};
       <span class="activity-amount ${t.kind}">${t.kind === 'income' ? '+' : '−'}${money(Math.abs(t.amount))}</span>
     </div>`).join('') : `<div class="empty-inline">No activity yet. Add your first entry.</div>`;
 
-    const html = `
-      ${UI.pageHead({
-        eyebrow: `OVERVIEW · ${U.fmtDate(U.todayISO(), 'long').toUpperCase()}`,
-        title: `${UI.greeting()}${name}`,
-        subtitle: 'Here\'s how your money is doing this month — everything below updates itself.',
-        actions: `<button class="btn ghost" data-action="print">${I('printer', 16)} Print</button>
-           <button class="btn ghost" data-action="print-income-statement" title="Income statement for the year">${I('file', 14)} Statement</button>
-           <button class="btn ghost" data-action="print-balance-sheet" title="Balance sheet as of today">${I('shield', 14)} Sheet</button>
-          <button class="btn primary" data-action="add-entry">${I('plus', 16)} Add entry</button>`,
-      })}
+    const subTabs = [
+      { key: 'overview', label: 'Overview', icon: 'dashboard' },
+      { key: 'activity', label: 'Activity', icon: 'activity' },
+      { key: 'budget', label: 'Budget', icon: 'target' },
+      { key: 'forecast', label: 'Forecast', icon: 'trendUp' },
+    ].map((t) => `
+      <button class="sub-tab${sub === t.key ? ' active' : ''}" type="button" data-action="dashboard-sub" data-sub="${t.key}">
+        ${I(t.icon, 14)} ${t.label}
+      </button>`).join('');
 
+    const overviewHtml = `
       <div class="kpi-grid">
         ${UI.kpi({
           label: 'Net worth', value: money(d.netWorth), icon: 'shield', tone: 'navy', dark: true,
@@ -342,7 +343,9 @@ window.M = window.M || {};
             </div>`,
         })}
       </div>
+    `;
 
+    const activityHtml = `
       <div class="grid-2">
         ${UI.card({
           title: 'Loans to watch', sub: 'Overdue and upcoming loans, most urgent first',
@@ -361,130 +364,113 @@ window.M = window.M || {};
       <div class="due30-wrap">
         ${dueNext30Card()}
       </div>
+    `;
 
-      ${UI.card({
-        title: 'Forecast & trends', sub: 'What to expect based on current patterns',
-        body: `<div class="kpi-grid three">
-          ${UI.kpi({ label: 'Net month', value: money(d.current.net), icon: 'wallet', tone: 'teal', dark: true,
-            foot: `<span class="kpi-sub">${d.current.net >= 0 ? 'Surplus' : 'Shortfall'} ${U.fmtMoney(Math.abs(d.current.net))}/mo</span>` })}
-          ${UI.kpi({ label: 'Savings pace', value: monthsToGoal == null ? '—' : money(monthsToGoal > 0 ? d.current.savings * Math.max(1, monthsToGoal) : 0), icon: 'target', tone: 'purple', dark: true,
-            foot: `<span class="kpi-sub">${monthsToGoal == null ? 'Need 3+ months of surplus' : 'About ' + monthsToGoal + ' month' + (monthsToGoal === 1 ? '' : 's')}</span>` })}
-          ${UI.kpi({ label: 'Spend rate', value: money(current.typicalSpending), icon: 'spending', tone: 'orange', dark: true,
-            foot: `<span class="kpi-sub">${d.cushion != null ? d.cushion.toFixed(1) : '—'} months ${d.cushion != null ? 'cushion at current rate' : 'needs calibration'}</span>` })}
+    const budgetHtml = `
+      <div class="kpi-grid three">
+        ${UI.kpi({ label: 'Goal impact', icon: 'target', tone: 'navy', dark: true,
+          value: monthsToGoal != null ? monthsToGoal - 3 + 'mo saved' : 'Set a goal',
+          foot: monthsToGoal != null ? 'If you save $50/mo extra' : 'Add a savings goal in Settings' })}
+        ${UI.kpi({ label: 'Spend limit', icon: 'spending', tone: 'orange', dark: true,
+          value: money(d.current.income > 0 ? d.current.income * 0.7 : 0),
+          foot: 'Safe 70% income rule' })}
+        ${UI.kpi({ label: 'Emergency', icon: 'shield', tone: 'green', dark: true,
+          value: d.cushion != null ? d.cushion.toFixed(1) + 'mo' : '—',
+          foot: 'Ideal: 3+ months expenses' })}
+      </div>
+      <div class="settings-sub" style="margin-top: 12px;">Simulations</div>
+      <div class="kpi-grid two">
+        <div style="width: 100%; padding: 8px 0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 13px; color: #666;">$100 extra saved/mo</span>
+            <span class="num">${monthsToGoal != null ? '-' + (monthsToGoal > 3 ? 3 : monthsToGoal) + 'mo' : '—'}</span>
+          </div>
+          <div style="background: #f0f0f0; height: 8px; border-radius: 4px; overflow: hidden;">
+            <div style="width: ${monthsToGoal && monthsToGoal > 3 ? '60%' : monthsToGoal ? '100%' : '0%'}; height: 100%; background: ${monthsToGoal && monthsToGoal > 3 ? C.P.green : C.P.teal}"></div>
+          </div>
         </div>
-        <div class="settings-sub" style="margin-top: 12px;">Predictions</div>
-        <div class="kpi-grid two">
-          ${d.loans.overdueCount > 0 ? UI.kpi({
-            label: 'Overdue risk', value: money(d.loans.overdueBalance), icon: 'alert', tone: 'red', dark: true,
-            foot: `<span class="kpi-sub">${d.loans.overdueCount} loans overdue</span>` }) : ''}
-          ${d.recent.length > 0 ? UI.kpi({
-            label: 'Recent avg', value: money(d.recent.reduce((s, t) => s + Math.abs(t.amount), 0) / d.recent.length), icon: 'trendUp', tone: 'green', dark: true,
-            foot: `<span class="kpi-sub">Based on last 7 entries</span>` }) : ''}
-        </div>`,
-      })}
-
-      ${UI.card({
-        title: 'Category volatility', sub: 'Spending patterns & alerts',
-        body: `<div class="kpi-grid four">
-          ${UI.kpi({ label: 'Categories', value: String(d.topCategories.length), icon: 'layers', tone: 'navy', dark: true,
-            foot: d.topCategories.length > 0 ? `<span class="kpi-sub">${d.topCategories[0].name}: ${money(d.topCategories[0].value)} (highest)</span>` : '' })}
-          ${UI.kpi({ label: 'Top source', value: money(d.incomeSources[0]?.value || 0), icon: 'income', tone: 'green', dark: true,
-            foot: d.incomeSources[0]?.name ? `<span class="kpi-sub">${U.esc(d.incomeSources[0].name)}</span>` : '' })}
-          ${UI.kpi({ label: 'Diversification', icon: 'users', tone: 'navy', dark: true,
-            value: d.incomeSources.length >= 3 ? `${d.incomeSources.length} sources` : `<span class="${d.incomeSources.length < 2 ? 'warning' : ''}">${d.incomeSources.length} sources</span>`,
-            foot: d.incomeSources.length < 3 ? 'Add more income sources' : 'Good mix' })}
-          ${UI.kpi({ label: 'This vs last', value: d.spendingDelta != null ? (d.spendingDelta > 0 ? '+' : '') + U.pct(d.spendingDelta) : '—', icon: 'trendUp', tone: d.spendingDelta > 0 ? 'red' : (d.spendingDelta < 0 ? 'green' : 'gray'), dark: true,
-            foot: d.spendingDelta != null ? 'vs last month' : 'needs data' })}
-        </div>`,
-      })}
-
-      ${UI.card({
-        title: 'Predictive outlook', sub: 'Based on historical patterns and trends',
-        size: 'card-lg',
-        body: `<div class="kpi-grid three">
-          ${UI.kpi({ label: 'Confidence', value: d.dataQuality === 0 ? 'High' : d.dataQuality <= 2 ? 'Medium' : 'Low', icon: 'check', tone: d.dataQuality === 0 ? 'green' : d.dataQuality <= 2 ? 'teal' : 'orange', dark: true,
-            foot: `${d.dataQuality === 0 ? 'Complete data' : d.dataQuality + ' missing dates'} • ${d.recent.length} recent entries` })}
-          ${UI.kpi({ label: 'Forecast', icon: 'target', tone: 'purple', dark: true,
-            value: monthsToGoal != null ? money(Math.max(0, d.current.savings * Math.max(1, monthsToGoal))) : 'Set goal +3mo surplus',
-            foot: monthsToGoal != null ? 'Target in ' + monthsToGoal + ' month' + (monthsToGoal === 1 ? '' : 's') : 'Need more data' })}
-          ${UI.kpi({ label: 'Stability', value: d.monthly.length > 3 ? (d.monthly.every(m => m.net === d.monthly[0].net) ? 'Stable' : 'Varied') : 'Insufficient', icon: 'trendUp', tone: d.monthly.length > 3 ? (d.monthly.every(m => m.net === d.monthly[0].net) ? 'green' : 'orange') : 'gray', dark: true,
-            foot: d.monthly.length > 3 ? d.monthly.length + ' months tracked' : 'Add more months of data' })}
+        <div style="width: 100%; padding: 8px 0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 13px; color: #666;">50% less spending</span>
+            <span class="num">${d.current.income > 0 ? '+' + Math.min(6, Math.round(d.current.income * 0.5 / Math.max(d.current.typicalSpending, 1))) + 'mo' : '—'}</span>
+          </div>
+          <div style="background: #f0f0f0; height: 8px; border-radius: 4px; overflow: hidden;">
+            <div style="width: ${d.current.income > 0 ? '70%' : '0%'}; height: 100%; background: ${d.current.income > 0 ? C.P.teal : '#ccc'}"></div>
+          </div>
         </div>
-        <div class="settings-sub" style="margin-top: 12px;">Predictions</div>
-        <div class="kpi-grid two">
-          ${d.current.net > 0 ? UI.kpi({
-            label: 'Surplus months', value: '6+', icon: 'trendUp', tone: 'green', dark: true,
-            foot: `At $${U.fmtMoney(d.current.net)}/mo surplus` }) : ''}
-          ${d.current.net < 0 ? UI.kpi({
-            label: 'Deficit risk', value: money(Math.abs(d.current.net)), icon: 'alert', tone: 'red', dark: true,
-            foot: 'Needs budget adjustment' }) : ''}
-          ${d.cushion >= 3 ? UI.kpi({
-            label: 'Buffer', value: d.cushion.toFixed(1) + 'mo', icon: 'shield', tone: 'green', dark: true,
-            foot: 'Sufficient for emergencies' }) : ''}
-          ${d.cushion < 3 && d.cushion > 0 ? UI.kpi({
-            label: 'Buffer low', value: d.cushion.toFixed(1) + 'mo', icon: 'alert', tone: 'orange', dark: true,
-            foot: 'Consider increasing savings' }) : ''}
-        </div>`,
-      })}
+      </div>
+    `;
+
+    const forecastHtml = `
+      <div class="kpi-grid three">
+        ${UI.kpi({ label: 'Net month', value: money(d.current.net), icon: 'wallet', tone: 'teal', dark: true,
+          foot: `<span class="kpi-sub">${d.current.net >= 0 ? 'Surplus' : 'Shortfall'} ${U.fmtMoney(Math.abs(d.current.net))}/mo</span>` })}
+        ${UI.kpi({ label: 'Savings pace', value: monthsToGoal == null ? '—' : money(monthsToGoal > 0 ? d.current.savings * Math.max(1, monthsToGoal) : 0), icon: 'target', tone: 'purple', dark: true,
+          foot: `<span class="kpi-sub">${monthsToGoal == null ? 'Need 3+ months of surplus' : 'About ' + monthsToGoal + ' month' + (monthsToGoal === 1 ? '' : 's')}</span>` })}
+        ${UI.kpi({ label: 'Spend rate', value: money(current.typicalSpending), icon: 'spending', tone: 'orange', dark: true,
+          foot: `<span class="kpi-sub">${d.cushion != null ? d.cushion.toFixed(1) : '—'} months ${d.cushion != null ? 'cushion at current rate' : 'needs calibration'}</span>` })}
+      </div>
+      <div class="settings-sub" style="margin-top: 12px;">Predictions</div>
+      <div class="kpi-grid two">
+        ${d.loans.overdueCount > 0 ? UI.kpi({
+          label: 'Overdue risk', value: money(d.loans.overdueBalance), icon: 'alert', tone: 'red', dark: true,
+          foot: `<span class="kpi-sub">${d.loans.overdueCount} loans overdue</span>` }) : ''}
+        ${d.recent.length > 0 ? UI.kpi({
+          label: 'Recent avg', value: money(d.recent.reduce((s, t) => s + Math.abs(t.amount), 0) / d.recent.length), icon: 'trendUp', tone: 'green', dark: true,
+          foot: `<span class="kpi-sub">Based on last 7 entries</span>` }) : ''}
+      </div>
+
+      <div class="settings-sub" style="margin-top: 20px;">Predictions</div>
+      <div class="kpi-grid three">
+        ${UI.kpi({ label: 'Confidence', value: d.dataQuality === 0 ? 'High' : d.dataQuality <= 2 ? 'Medium' : 'Low', icon: 'check', tone: d.dataQuality === 0 ? 'green' : d.dataQuality <= 2 ? 'teal' : 'orange', dark: true,
+          foot: `${d.dataQuality === 0 ? 'Complete data' : d.dataQuality + ' missing dates'} • ${d.recent.length} recent entries` })}
+        ${UI.kpi({ label: 'Forecast', icon: 'target', tone: 'purple', dark: true,
+          value: monthsToGoal != null ? money(Math.max(0, d.current.savings * Math.max(1, monthsToGoal))) : 'Set goal +3mo surplus',
+          foot: monthsToGoal != null ? 'Target in ' + monthsToGoal + ' month' + (monthsToGoal === 1 ? '' : 's') : 'Need more data' })}
+        ${UI.kpi({ label: 'Stability', value: d.monthly.length > 3 ? (d.monthly.every(m => m.net === d.monthly[0].net) ? 'Stable' : 'Varied') : 'Insufficient', icon: 'trendUp', tone: d.monthly.length > 3 ? (d.monthly.every(m => m.net === d.monthly[0].net) ? 'green' : 'orange') : 'gray', dark: true,
+          foot: d.monthly.length > 3 ? d.monthly.length + ' months tracked' : 'Add more months of data' })}
+      </div>
+      <div class="settings-sub" style="margin-top: 12px;">Predictions</div>
+      <div class="kpi-grid two">
+        ${d.current.net > 0 ? UI.kpi({
+          label: 'Surplus months', value: '6+', icon: 'trendUp', tone: 'green', dark: true,
+          foot: `At $${U.fmtMoney(d.current.net)}/mo surplus` }) : ''}
+        ${d.current.net < 0 ? UI.kpi({
+          label: 'Deficit risk', value: money(Math.abs(d.current.net)), icon: 'alert', tone: 'red', dark: true,
+          foot: 'Needs budget adjustment' }) : ''}
+        ${d.cushion >= 3 ? UI.kpi({
+          label: 'Buffer', value: d.cushion.toFixed(1) + 'mo', icon: 'shield', tone: 'green', dark: true,
+          foot: 'Sufficient for emergencies' }) : ''}
+        ${d.cushion < 3 && d.cushion > 0 ? UI.kpi({
+          label: 'Buffer low', value: d.cushion.toFixed(1) + 'mo', icon: 'alert', tone: 'orange', dark: true,
+          foot: 'Consider increasing savings' }) : ''}
+      </div>
 
       ${UI.card({
         title: 'Trend strength', sub: '6-month trend analysis of income, spending & net',
-        body: `<p>This card is available via the Insights page → Trend Strength. It analyzes your financial patterns over the last 6 months.</p>`,
+        body: `<p>Open Trends → Trend Strength for the full view.</p>`,
       })}
+    `;
 
-      ${UI.card({
-        title: 'Budget simulator', sub: 'What-if scenarios for your goals',
-        size: 'card-lg',
-        body: `<div class="kpi-grid three">
-          ${UI.kpi({ label: 'Goal impact', icon: 'target', tone: 'navy', dark: true,
-            value: monthsToGoal != null ? monthsToGoal - 3 + 'mo saved' : 'Set a goal',
-            foot: monthsToGoal != null ? 'If you save $50/mo extra' : 'Add a savings goal in Settings' })}
-          ${UI.kpi({ label: 'Spend limit', icon: 'spending', tone: 'orange', dark: true,
-            value: money(d.current.income > 0 ? d.current.income * 0.7 : 0),
-            foot: 'Safe 70% income rule' })}
-          ${UI.kpi({ label: 'Emergency', icon: 'shield', tone: 'green', dark: true,
-            value: d.cushion != null ? d.cushion.toFixed(1) + 'mo' : '—',
-            foot: 'Ideal: 3+ months expenses' })}
-        </div>
-        <div class="settings-sub" style="margin-top: 12px;">Simulations</div>
-        <div class="kpi-grid two">
-          <div style="width: 100%; padding: 8px 0;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <span style="font-size: 13px; color: #666;">$100 extra saved/mo</span>
-              <span class="num">${monthsToGoal != null ? '-' + (monthsToGoal > 3 ? 3 : monthsToGoal) + 'mo' : '—'}</span>
-            </div>
-            <div style="background: #f0f0f0; height: 8px; border-radius: 4px; overflow: hidden;">
-              <div style="width: ${monthsToGoal && monthsToGoal > 3 ? '60%' : monthsToGoal ? '100%' : '0%'}; height: 100%; background: ${monthsToGoal && monthsToGoal > 3 ? C.P.green : C.P.teal}"></div>
-            </div>
-          </div>
-          <div style="width: 100%; padding: 8px 0;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <span style="font-size: 13px; color: #666;">50% less spending</span>
-              <span class="num">${d.current.income > 0 ? '+' + Math.min(6, Math.round(d.current.income * 0.5 / Math.max(d.current.typicalSpending, 1))) + 'mo' : '—'}</span>
-            </div>
-            <div style="background: #f0f0f0; height: 8px; border-radius: 4px; overflow: hidden;">
-              <div style="width: ${d.current.income > 0 ? '70%' : '0%'}; height: 100%; background: ${d.current.income > 0 ? C.P.teal : '#ccc'}"></div>
-            </div>
-          </div>
-        </div>`,
-      })}
+    const sectionHtml = {
+      overview: overviewHtml,
+      activity: activityHtml,
+      budget: budgetHtml,
+      forecast: forecastHtml,
+    }[sub] || overviewHtml;
 
-      ${UI.card({
-        title: 'Category volatility', sub: 'Spending patterns & alerts',
-        body: `<div class="kpi-grid four">
-          ${UI.kpi({ label: 'Categories', value: String(d.topCategories.length), icon: 'layers', tone: 'navy', dark: true,
-            foot: d.topCategories.length > 0 ? `<span class="kpi-sub">${d.topCategories[0].name}: ${money(d.topCategories[0].value)} (highest)</span>` : '' })}
-          ${UI.kpi({ label: 'Top source', value: money(d.incomeSources[0]?.value || 0), icon: 'income', tone: 'green', dark: true,
-            foot: d.incomeSources[0]?.name ? `<span class="kpi-sub">${U.esc(d.incomeSources[0].name)}</span>` : '' })}
-          ${UI.kpi({ label: 'Diversification', icon: 'users', tone: 'navy', dark: true,
-            value: d.incomeSources.length >= 3 ? `${d.incomeSources.length} sources` : `<span class="${d.incomeSources.length < 2 ? 'warning' : ''}">${d.incomeSources.length} sources</span>`,
-            foot: d.incomeSources.length < 3 ? 'Add more income sources' : 'Good mix' })}
-          ${UI.kpi({ label: 'Volatility', icon: 'trendUp', tone: d.spendingDelta != null ? (Math.abs(d.spendingDelta) > d.current.income * 0.3 ? 'high' : 'medium') : '—', dark: true,
-            value: d.spendingDelta != null ? (d.spendingDelta > 0 ? '+' : '') + U.pct(d.spendingDelta) : '—',
-            foot: d.spendingDelta != null ? 'vs last month' : 'needs data' })}
-        </div>`,
-        actions: `<a class="link-arrow" href="#/spending">View spending ${I('arrowRight', 14)}</a>`,
+    const html = `
+      ${UI.pageHead({
+        eyebrow: `OVERVIEW · ${U.fmtDate(U.todayISO(), 'long').toUpperCase()}`,
+        title: `${UI.greeting()}${name}`,
+        subtitle: 'Here\'s how your money is doing this month — everything below updates itself.',
+        actions: `<button class="btn ghost" data-action="print">${I('printer', 16)} Print</button>
+           <button class="btn ghost" data-action="print-income-statement" title="Income statement for the year">${I('file', 14)} Statement</button>
+           <button class="btn ghost" data-action="print-balance-sheet" title="Balance sheet as of today">${I('shield', 14)} Sheet</button>
+          <button class="btn primary" data-action="add-entry">${I('plus', 16)} Add entry</button>
+          <div class="sub-tabs" role="tablist" aria-label="Today views">${subTabs}</div>`,
       })}
+      ${sectionHtml}
 
       <div class="callout">
         <span class="callout-icon">${I('sparkles', 18)}</span>
@@ -532,33 +518,35 @@ window.M = window.M || {};
     return {
       html,
       after() {
-        C.barChart(document.getElementById('cashflowChart'), {
-          labels: d.monthly.map((m) => U.monthShort(m.key)),
-          series: [
-            { name: 'Income', values: d.monthly.map((m) => m.income), color: C.P.teal },
-            { name: 'Spending', values: d.monthly.map((m) => m.spending), color: C.P.orange },
-          ],
-          format: (v) => U.fmtCompact(v),
-          height: 320,
-        });
-        C.donutChart(document.getElementById('mixChart'), {
-          segments: d.mix,
-          centerValue: U.fmtMoney(mixTotal, { compact: true }),
-          centerLabel: 'This year',
-        });
-        document.getElementById('mixLegend').innerHTML = C.donutLegend(d.mix, mixTotal);
-        C.hBarList(document.getElementById('topCategories'), d.topCategories.map((c) => ({
-          name: c.name, value: c.value, meta: c.group, color: C.P.orange,
-        })), { format: (v) => U.fmtMoney(v) });
-        /* A dashboard row is a shortcut to the row it summarises: a loan to
-           watch lands on that loan, recent activity lands on the entry
-           itself, where the deep link flashes it, and a budget bar lands on
-           Spending filtered to its category. bindJumps holds the button
-           guard, so a bar's edit pencil opens its editor instead. */
+        if (sub === 'overview') {
+          C.barChart(document.getElementById('cashflowChart'), {
+            labels: d.monthly.map((m) => U.monthShort(m.key)),
+            series: [
+              { name: 'Income', values: d.monthly.map((m) => m.income), color: C.P.teal },
+              { name: 'Spending', values: d.monthly.map((m) => m.spending), color: C.P.orange },
+            ],
+            format: (v) => U.fmtCompact(v),
+            height: 320,
+          });
+          C.donutChart(document.getElementById('mixChart'), {
+            segments: d.mix,
+            centerValue: U.fmtMoney(mixTotal, { compact: true }),
+            centerLabel: 'This year',
+          });
+          document.getElementById('mixLegend').innerHTML = C.donutLegend(d.mix, mixTotal);
+          C.hBarList(document.getElementById('topCategories'), d.topCategories.map((c) => ({
+            name: c.name, value: c.value, meta: c.group, color: C.P.orange,
+          })), { format: (v) => U.fmtMoney(v) });
+        }
         UI.bindJumps();
       },
     };
   };
+
+  UI.action('dashboard-sub', (el) => {
+    UI.state.dashboardSub = el.dataset.sub;
+    UI.refresh();
+  });
 
   /* ================================================================== income */
   /* Entry order: newest date first by default, and within a day the entry typed

@@ -54,10 +54,8 @@ window.M = window.M || {};
     ] },
     { key: 'insight', items: [
       { id: 'trends', icon: 'trends' },
-      { id: 'trendStrength', icon: 'trendUp' },
       { id: 'people', icon: 'people' },
       { id: 'plan', icon: 'plan' },
-      { id: 'correlation', icon: 'trendUp' },
     ] },
     { key: 'sheets', items: [
       { id: 'projects', icon: 'layers' },
@@ -274,7 +272,7 @@ window.M = window.M || {};
           </header>
           <main class="content" id="content"></main>
           <footer class="app-footer">
-            <span>Moneta · a live mirror of your Excel tracker</span>
+            <span>Moneta · your money, your devices</span>
             <span class="footer-sep">·</span>
             <span id="footerStats">${U.esc(s.income.length)} income · ${U.esc(s.spending.length)} spending · ${U.esc(s.loans.length)} loans</span>
           </footer>

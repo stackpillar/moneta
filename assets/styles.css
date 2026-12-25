@@ -721,6 +721,21 @@ body.modal-open { overflow: hidden; }
 .trend-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 18px; }
 .trend-actions .select, .trend-actions .input { width: auto; }
 
+/* Sub-tabs inside a page (Trends hub, Today dashboard): a small pill strip
+   that switches views without leaving the page or touching the nav panel. */
+.sub-tabs {
+  display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  margin-left: 14px; vertical-align: middle;
+}
+.sub-tab {
+  border: 0; background: none; padding: 7px 14px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .01em;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.sub-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(16, 24, 40, .16); }
+.sub-tab svg { width: 12px; height: 12px; }
+
 /* ------------------------------------------------- money in two currencies */
 /* The ledger currency and the reading currency, side by side, with the rate
    between them on show and a calculator that answers it for one amount. */
@@ -1049,18 +1064,41 @@ html[data-dark] .tabbar { background: color-mix(in srgb, var(--surface) 94%, tra
 .auth-note strong { color: var(--ink); }
 
 /* ----------------------------------------------------- correlation heatmap */
-.corr-heatmap { width: 100%; border-collapse: collapse; font-size: 11px; }
-.corr-heatmap th, .corr-heatmap td { padding: 8px 6px; text-align: center; border: 1px solid var(--line); white-space: nowrap; }
-.corr-heatmap th { background: #F8FAFC; color: var(--muted); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-.corr-heatmap td { vertical-align: middle; }
-.corr-heatmap .corr-diagonal { background: var(--surface-2) !important; }
-.corr-heatmap .corr-high { background: rgba(251, 191, 36, .18) !important; color: #F2994A; }
-.corr-heatmap .corr-mid { background: rgba(16, 185, 129, .14) !important; color: #0E9F9A; }
-.corr-heatmap .corr-low { background: rgba(233, 105, 39, .12) !important; color: #E5484D; }
-.corr-heatmap .corr-neg-low { background: rgba(156, 163, 175, .10) !important; color: #6B7C8F; }
-.corr-heatmap .corr-neg-mid { background: rgba(139, 92, 199, .12) !important; color: #7C5CFC; }
-.corr-heatmap .corr-neg-high { background: rgba(239, 68, 68, .16) !important; color: #EF4444; }
-.corr-heatmap .corr-neg-high strong { color: #EF4444; }
+.corr-container { overflow-x: auto; }
+.corr-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+.corr-table th, .corr-table td { padding: 10px 6px; text-align: center; border: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.corr-table th.corr-th-empty { background: transparent; border: none; width: 90px; }
+.corr-table th.corr-th { background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.corr-table th.row-label { background: var(--surface-2); color: var(--ink); font-weight: 600; text-align: left; padding-left: 14px; }
+.corr-table td { vertical-align: middle; font-size: 12px; font-weight: 600; color: var(--ink); }
+.corr-table td.corr-self { background: var(--surface-2); color: var(--muted); }
+.corr-table td.corr-strong-pos { background: rgba(14, 159, 154, .16); color: #0E9F9A; }
+.corr-table td.corr-mid-pos { background: rgba(14, 159, 154, .10); color: #0E9F9A; }
+.corr-table td.corr-weak-pos { background: rgba(14, 159, 154, .06); color: #0E9F9A; }
+.corr-table td.corr-neutral { background: rgba(148, 163, 184, .08); color: var(--muted); }
+.corr-table td.corr-mid-neg { background: rgba(229, 72, 77, .10); color: #E5484D; }
+.corr-table td.corr-strong-neg { background: rgba(229, 72, 77, .16); color: #E5484D; }
+
+/* Insight strip used on Correlation page. */
+.insight-strip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface-2); margin-bottom: 14px;
+}
+.insight-icon { color: var(--teal); flex: 0 0 auto; }
+.insight-copy { flex: 1; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.insight-copy strong { color: var(--ink); }
+
+/* Trend strength summary strip. */
+.trend-summary { display: flex; gap: 10px; margin-bottom: 14px; }
+.trend-metric { flex: 1; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.trend-metric-label { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.trend-metric-value { font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.trend-dir { font-size: 11px; font-weight: 600; margin-top: 4px; display: inline-block; }
+.trend-dir.green { color: #27AE60; }
+.trend-dir.red { color: #E5484D; }
+.trend-dir.teal { color: #0E9F9A; }
+.trend-dir.gray { color: var(--muted); }
 
 /* ----------------------------------------------------- insights page themes */
 .insights-page { min-height: 100vh; padding-bottom: 64px; }
