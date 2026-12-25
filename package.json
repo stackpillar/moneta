@@ -1,7 +1,7 @@
 {
   "name": "moneta",
   "productName": "Moneta",
-  "version": "2.0.8",
+  "version": "2.0.9",
   "description": "Moneta — an offline personal finance tracker that mirrors your Excel workbook.",
   "main": "electron/main.js",
   "author": "Moneta",

@@ -140,13 +140,13 @@ h1, h2, h3, h4, p { margin: 0; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: pulse 2.4s infinite; }
 .date-pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
-  border-radius: 999px; background: #fff; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
   color: var(--muted); font-size: 10.5px; white-space: nowrap;
 }
 .avatar {
   width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
   background: linear-gradient(135deg, var(--navy-2), var(--teal));
-  color: #fff; font-weight: 700; font-size: 11.5px; border: 2px solid #fff;
+  color: #fff; font-weight: 700; font-size: 11.5px; border: 2px solid var(--line);
   box-shadow: 0 4px 12px -4px rgba(17, 36, 59, .5); flex: 0 0 auto;
 }
 .avatar-sm { width: 30px; height: 30px; font-size: 10px; border-width: 1px; }
@@ -1518,6 +1518,7 @@ html[data-theme="tide"] {
 /* Dark themes need the light art direction painted back in. The attribute is
    set from the theme's own `dark` flag, so a new dark palette is one variable
    block and nothing else. */
+html[data-dark] { color-scheme: dark; }
 html[data-dark] body {
   background:
     radial-gradient(1100px 600px at 88% -10%, rgba(47, 184, 174, .08), transparent 60%),
@@ -1592,6 +1593,50 @@ html[data-dark] .icon-btn:hover { background: var(--surface-2); color: var(--ink
 html[data-dark] .icon-btn-lg { background: var(--surface-2); color: var(--ink); }
 html[data-dark] .icon-btn-lg:hover { background: var(--surface); }
 html[data-dark] .kpi-card { background: var(--surface); border-color: var(--line); }
+
+/* Pills and tinted chips: the light themes paint these as pale blocks
+   (#E7F7EE, #FDECEC, #FFF3E4…), which in a dark theme become glaring white
+   spots. In dark they are translucent tints of their own hue with the text
+   brightened to match, so only the colour is pale, never the surface. */
+html[data-dark] .badge-green, html[data-dark] .trend.good,
+html[data-dark] .health-status.tone-green, html[data-dark] .health-icon.tone-green {
+  background: rgba(46, 160, 90, .16); color: #8FE0B0;
+}
+html[data-dark] .badge-red, html[data-dark] .trend.bad,
+html[data-dark] .health-status.tone-red, html[data-dark] .health-icon.tone-red {
+  background: rgba(229, 72, 77, .16); color: #F2A0A5;
+}
+html[data-dark] .badge-orange, html[data-dark] .health-status.tone-orange,
+html[data-dark] .health-icon.tone-orange {
+  background: rgba(242, 153, 74, .16); color: #F7C489;
+}
+html[data-dark] .badge-gray, html[data-dark] .trend.flat,
+html[data-dark] .health-status.tone-gray, html[data-dark] .badge-navy {
+  background: rgba(148, 163, 184, .16); color: #B9C9D8;
+}
+html[data-dark] .badge-teal, html[data-dark] .health-status.tone-teal,
+html[data-dark] .health-icon.tone-teal {
+  background: color-mix(in srgb, var(--teal) 16%, transparent);
+  color: color-mix(in srgb, var(--teal) 62%, #fff);
+}
+html[data-dark] .badge-purple {
+  background: rgba(142, 123, 232, .18); color: #C4B8F5;
+}
+html[data-dark] .health-item { background: var(--surface-2); }
+html[data-dark] .health-icon { background: rgba(148, 163, 184, .14); color: var(--muted); }
+html[data-dark] .amount-pos, html[data-dark] .activity-amount.income { color: #5CC98E; }
+html[data-dark] .amount-neg, html[data-dark] .activity-amount.spending { color: #F28B91; }
+html[data-dark] .tone-green .kpi-icon { color: #5CC98E; }
+html[data-dark] .tone-red .kpi-icon { color: #F28B91; }
+html[data-dark] .tone-orange .kpi-icon { color: #F7C489; }
+html[data-dark] .tone-purple .kpi-icon { color: #BBA9F5; }
+html[data-dark] .tone-navy .kpi-icon { color: #B9C9D8; background: rgba(148, 163, 184, .14); }
+html[data-dark] .tab span { background: rgba(255, 255, 255, .08); }
+html[data-dark] .tab.active span {
+  color: color-mix(in srgb, var(--teal) 62%, #fff);
+  background: color-mix(in srgb, var(--teal) 16%, transparent);
+}
+html[data-dark] .data-table .clickable:hover td { background: rgba(255, 255, 255, .03); }
 
 /* Theme picker in Settings */
 .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
