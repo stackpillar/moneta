@@ -904,13 +904,14 @@ html[data-dark] .tabbar { background: color-mix(in srgb, var(--surface) 94%, tra
      buttons end up half-hidden behind the title. */
   .topbar {
     height: auto; flex-direction: column; align-items: stretch;
-    gap: 8px; padding: 9px 12px 8px;
+    gap: 8px; padding: 10px 14px 10px;
   }
-  .topbar-left { align-items: center; }
+  .topbar-left { align-items: center; justify-content: space-between; width: 100%; }
   .topbar-left > div { min-width: 0; }
   .topbar-right {
-    gap: 6px; overflow-x: auto; padding-bottom: 2px;
+    gap: 8px; overflow-x: auto; padding-bottom: 2px;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    justify-content: flex-end; width: 100%;
   }
   .topbar-right::-webkit-scrollbar { display: none; }
   .topbar-right > * { flex: 0 0 auto; }
@@ -921,9 +922,6 @@ html[data-dark] .tabbar { background: color-mix(in srgb, var(--surface) 94%, tra
   .kpi-grid, .health-strip { grid-template-columns: 1fr; }
   .kpi-value { font-size: 23px; }
   .page-title { font-size: 24px; }
-  .topbar { height: 64px; padding: 0 14px; }
-  .topbar-right { gap: 7px; }
-  .topbar-right .btn.primary { padding: 8px 10px; font-size: 11px; }
   .breadcrumb { display: none; }
   .topbar h2 { margin-top: 0; }
   .form-grid, .settings-form .form-grid, .plan-form { grid-template-columns: 1fr; }
@@ -1637,6 +1635,24 @@ html[data-dark] .tab.active span {
   background: color-mix(in srgb, var(--teal) 16%, transparent);
 }
 html[data-dark] .data-table .clickable:hover td { background: rgba(255, 255, 255, .03); }
+
+/* Slim budget warning strip on Money out: one line, only loud when a limit
+   is actually breached, linking to the Budget tab on Today where the full
+   board lives. */
+.budget-strip {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 16px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface-2);
+  font-size: 12px; color: var(--ink);
+}
+.budget-strip .link-arrow { margin-left: auto; }
+.budget-strip-icon { display: grid; place-items: center; flex: 0 0 auto; color: var(--teal-dark); }
+.budget-strip.warn { background: rgba(242, 153, 74, .12); border-color: rgba(242, 153, 74, .4); }
+.budget-strip.warn .budget-strip-icon { color: #C97720; }
+html[data-dark] .budget-strip.warn .budget-strip-icon { color: #F7C489; }
+.budget-strip.over { background: rgba(229, 72, 77, .10); border-color: rgba(229, 72, 77, .38); }
+.budget-strip.over .budget-strip-icon { color: #C93A3F; }
+html[data-dark] .budget-strip.over .budget-strip-icon { color: #F28B91; }
 
 /* Theme picker in Settings */
 .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
