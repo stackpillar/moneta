@@ -31,6 +31,25 @@ window.M = window.M || {};
   }
 
   /* ------------------------------------------------------------- sections */
+  /* One small chart per report, drawn from the same monthly series the app
+     charts: income vs spending for the combined report, one series for the
+     income and spending reports. Calm, colour-matched, never crowded. */
+  function sixMonthChart(kind, title) {
+    const series = S.monthlySeries(6, U.currentMonthKey()).slice(-6);
+    const labels = series.map((m) => U.monthShort(m.key));
+    if (kind === 'both') {
+      return { title, labels, series: [
+        { name: 'Income', color: BAR_TEAL, values: series.map((m) => Number(m.income) || 0) },
+        { name: 'Spending', color: BAR_ORANGE, values: series.map((m) => Number(m.spending) || 0) },
+      ] };
+    }
+    return { title, labels, series: [
+      { name: kind === 'income' ? 'Income' : 'Spending',
+        color: kind === 'income' ? BAR_TEAL : BAR_ORANGE,
+        values: series.map((m) => Number(m[kind]) || 0) },
+    ] };
+  }
+
   function incomeSection() {
     const s = S.get();
     const rows = [];
@@ -56,6 +75,7 @@ window.M = window.M || {};
       ],
       rows,
       totalRow: ['Total income', '', '', num(total), '', ''],
+      chart: sixMonthChart('income', 'Monthly income — last 6 months'),
     };
   }
 
@@ -84,6 +104,7 @@ window.M = window.M || {};
       ],
       rows,
       totalRow: ['Total spending', '', '', '', num(total), ''],
+      chart: sixMonthChart('spending', 'Monthly spending — last 6 months'),
     };
   }
 
@@ -135,6 +156,7 @@ window.M = window.M || {};
     const loans = S.loansSummary(s);
     const assets = S.assetsSummary();
     const rows = [
+      ...(accountName() ? [['Prepared for', accountName()]] : []),
       ['Total money in (all time)', num(incTotal)],
       ['Total money out (all time)', num(spdTotal)],
       ['Net kept (in − out)', num(incTotal - spdTotal)],
@@ -145,6 +167,10 @@ window.M = window.M || {};
       ['Assets value now', num(assets.counted)],
       ['Owed to me (loans)', num(loans.owedToMe)],
       ['I owe (loans)', num(loans.iOwe)],
+      ...(M.Payroll ? (() => { const ps = M.Payroll.summary(s); return ps.activeCount ? [
+        ['Payroll cost / month (normalised)', num(ps.monthlyCost)],
+        ['Payroll due now', num(ps.dueNowTotal)],
+      ] : []; })() : []),
       ['Net worth', num(bd.total)],
       ['Entries — income / spending / loans / assets',
         `${s.income.length} / ${s.spending.length} / ${(s.loans || []).length} / ${assets.items.length}`],
@@ -154,20 +180,179 @@ window.M = window.M || {};
       sub: `All amounts in ${currencyCode()} unless stated`,
       columns: [{ label: 'Item', w: 360 }, { label: 'Amount', w: 163, right: true }],
       rows,
+      chart: sixMonthChart('both', 'Income vs spending — last 6 months'),
     };
   }
 
-  const BUILDERS = { income: incomeSection, spending: spendingSection, loans: loansSection, assets: assetsSection };
+  /* ------------------------------------------------------------------ *
+   * Analysis: plain-language observations and gentle, specific advice
+   * computed from the reader's own entries. Every number in a sentence is
+   * derived live; sentences only appear when the data supports them.     */
+  function analysisSection(kind) {
+    const s = S.get();
+    const cur = currencyCode();
+    const name = accountName();
+    const dates = []
+      .concat(s.income.map((t) => t.date), s.spending.map((t) => t.date),
+        (s.loans || []).map((l) => l.date), (s.assets || []).map((a) => a.date))
+      .filter(Boolean).sort();
+    const period = dates.length ? `${dates[0]} to ${U.todayISO()}` : 'no entries yet';
+    const heading = name ? `Analysis for ${name}` : 'Analysis & observations';
+    const sub = `Prepared for ${name || 'the account holder'} · ${period} · amounts in ${cur} · observations from your own entries, not financial advice`;
+    const P = [];
+    const incTotal = U.sum(s.income, (t) => t.amount);
+    const spdTotal = U.sum(s.spending, (t) => t.amount);
+    if (!incTotal && !spdTotal) {
+      return { heading, sub, paragraphs: ['- No income or spending has been recorded yet, so there is nothing to analyse. Add entries and every future report will include observations like savings rate, spending pace and goal progress.'] };
+    }
+    const kept = incTotal - spdTotal;
+    const rate = incTotal > 0 ? kept / incTotal : null;
+    if (rate != null) {
+      P.push(rate >= 0.2
+        ? `- Savings rate: you kept ${num(kept)} ${cur} of the ${num(incTotal)} ${cur} that came in (${U.pct(rate, 0)}). That is a strong rate — everything above roughly 20% is generally considered healthy, and it is exactly the habit that builds a cushion.`
+        : rate >= 0
+          ? `- Savings rate: you kept ${num(kept)} ${cur} of the ${num(incTotal)} ${cur} that came in (${U.pct(rate, 0)}). Positive, but thin — lifting it toward 20% is usually the single biggest lever, and it rarely needs drastic cuts: one category trimmed by a fifth often gets there.`
+          : `- Savings rate: spending (${num(spdTotal)} ${cur}) has exceeded income (${num(incTotal)} ${cur}) by ${num(-kept)} ${cur} overall. The first lever is usually the single largest category (see below); cutting it by a fifth typically matters more than small daily trims.`);
+    }
+    /* trends, last 3 months vs the 3 before */
+    const series = S.monthlySeries(6, U.currentMonthKey());
+    const avg = (rows, f) => (rows.length ? U.sum(rows, f) / rows.length : 0);
+    const last3 = series.slice(-3), prev3 = series.slice(0, 3);
+    const incNow = avg(last3, (m) => m.income), incPrev = avg(prev3, (m) => m.income);
+    const spdNow = avg(last3, (m) => m.spending), spdPrev = avg(prev3, (m) => m.spending);
+    if (incPrev > 0 && incNow > 0) {
+      const d = (incNow - incPrev) / incPrev;
+      P.push(`- Income trend: averaging ${num(incNow)} ${cur}/month over the last 3 months, ${d >= 0 ? 'up' : 'down'} ${U.pct(Math.abs(d), 0)} from ${num(incPrev)} ${cur}/month before that.`);
+    }
+    if (spdPrev > 0 && spdNow > 0) {
+      const d = (spdNow - spdPrev) / spdPrev;
+      P.push(`- Spending trend: averaging ${num(spdNow)} ${cur}/month lately, ${d >= 0 ? 'up' : 'down'} ${U.pct(Math.abs(d), 0)} on the previous 3 months (${num(spdPrev)} ${cur}/month). ${d > 0.1 ? 'If the recent rise is lifestyle rather than one-offs, reversing half of it frees about ' + num((spdNow - spdPrev) / 2) + ' ' + cur + ' every month.' : ''}`.trim());
+    }
+    /* largest category */
+    const catTotals = {};
+    s.spending.forEach((t) => { catTotals[t.category || 'Other'] = (catTotals[t.category || 'Other'] || 0) + (Number(t.amount) || 0); });
+    const topEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+    if (topEntries.length && spdTotal > 0) {
+      const [topName, topVal] = topEntries[0];
+      const share = topVal / spdTotal;
+      P.push(`- Largest category: ${topName} accounts for ${num(topVal)} ${cur} (${U.pct(share, 0)} of all spending). ${share > 0.35 ? `A 10% trim there would free roughly ${num(topVal * 0.10 / Math.max(1, series.filter((m) => m.spending > 0).length))} ${cur} per active month — usually the least painful big win.` : 'No single category dominates, which is a healthy spread.'}`);
+    }
+    /* cushion + goal */
+    const h = S.health();
+    if (h.cushion != null) {
+      P.push(h.cushion < 1
+        ? `- Safety cushion: savings cover about ${h.cushion.toFixed(1)} month(s) of typical spending. Building toward one month of buffer is a sensible first milestone before extra investing or larger goals.`
+        : h.cushion < 3
+          ? `- Safety cushion: savings cover about ${h.cushion.toFixed(1)} months of typical spending. You are partway to the commonly suggested 3-month buffer — directing any monthly surplus here first keeps flexibility high.`
+          : `- Safety cushion: savings cover about ${h.cushion.toFixed(1)} months of typical spending, comfortably inside the healthy 3+ month range. Surplus above that can go to goals or longer-term plans with less risk.`);
+    }
+    const goal = S.goalState();
+    if (goal.goal > 0) {
+      const avgNet = avg(last3, (m) => m.cashNet);
+      if (goal.reached) {
+        P.push(`- Savings goal: reached (${num(goal.saved)} ${cur} saved against a ${num(goal.goal)} ${cur} goal). Consider raising the target or redirecting the monthly surplus to the next goal.`);
+      } else if (avgNet > 0) {
+        const months = Math.ceil(goal.remaining / avgNet);
+        const eta = U.monthLabel(U.monthKeyAdd(U.currentMonthKey(), months), true);
+        const per6 = goal.remaining / 6;
+        P.push(`- Savings goal: ${U.pct(goal.progress, 0)} there (${num(goal.saved)} of ${num(goal.goal)} ${cur}). At your recent average saving of ${num(avgNet)} ${cur}/month you would reach it around ${eta}; saving ${num(per6)} ${cur}/month gets there in 6 months.`);
+      } else {
+        P.push(`- Savings goal: ${U.pct(goal.progress, 0)} there (${num(goal.saved)} of ${num(goal.goal)} ${cur}), but the last 3 months averaged ${num(avgNet)} ${cur}/month net, so the goal is not currently being approached. Even a small positive monthly surplus reverses that maths.`);
+      }
+    }
+    /* loans */
+    const loans = S.loansSummary();
+    if (loans.overdueCount > 0) {
+      const ownPart = loans.overdueIOwe > 0;
+      P.push(`- Loans need attention: ${loans.overdueCount} overdue balance(s) totalling ${num(loans.overdueToMe + loans.iOwe)} ${cur} (${num(loans.overdueToMe)} owed to you, ${num(loans.iOwe)} you owe). ${ownPart ? 'Clearing your own overdue balances first stops penalties growing, and politely chasing what is owed to you usually improves cash flow faster than any spending trim.' : 'Politely chasing what is owed to you usually improves cash flow faster than any spending trim.'}`);
+    } else if (loans.owedToMe > 0 || loans.iOwe > 0) {
+      P.push(`- Loans: ${num(loans.owedToMe)} ${cur} is owed to you and ${num(loans.iOwe)} ${cur} is owed by you, with nothing overdue. Keeping due dates in the Loans page current protects both sides.`);
+    }
+    /* largest single expense */
+    if (s.spending.length) {
+      const big = s.spending.reduce((a, t) => (Number(t.amount) || 0) > (Number(a.amount) || 0) ? t : a, s.spending[0]);
+      P.push(`- Largest single expense: ${num(big.amount)} ${cur} on ${big.date} (${big.paidTo || big.category || 'spending'}). One-off large purchases are normal; they only matter if they repeat monthly.`);
+    }
+    /* kind-specific extras */
+    if (kind === 'income' && s.income.length) {
+      const bySource = {};
+      s.income.forEach((t) => { bySource[t.source || 'Income'] = (bySource[t.source || 'Income'] || 0) + (Number(t.amount) || 0); });
+      const top = Object.entries(bySource).sort((a, b) => b[1] - a[1])[0];
+      P.unshift(`- Income detail: ${s.income.length} entries from ${Object.keys(bySource).length} source(s). The largest, ${top[0]}, provides ${U.pct(incTotal ? top[1] / incTotal : 0, 0)} of all income${top[1] / Math.max(incTotal, 1) > 0.7 ? ' — concentrated, so a change there would be felt immediately; a second income stream is cheap insurance.' : '.'}`);
+    }
+    if (kind === 'spending' && s.spending.length) {
+      const curStats = S.monthlyStats(U.currentMonthKey());
+      const dayNum = Number(U.todayISO().slice(8, 10)) || 1;
+      P.unshift(`- Spending detail: ${s.spending.length} entries, average ${num(spdTotal / s.spending.length)} ${cur} each. This month so far: ${num(curStats.spending)} ${cur} across ${curStats.spendingCount} entries — about ${num(curStats.spending / dayNum)} ${cur} per day.`);
+    }
+    if (kind === 'loans' && (s.loans || []).length) {
+      const open = loans.rows.filter((l) => l.balance > 0);
+      const next = open.filter((l) => l.dueDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+      P.unshift(`- Loans detail: ${open.length} open loan(s) of ${(s.loans || []).length} total.${next ? ` Next due: ${num(next.balance)} ${cur} (${next.person || 'loan'}) on ${next.dueDate}.` : ''}`);
+    }
+    if (kind === 'assets') {
+      const a = S.assetsSummary();
+      P.unshift(`- Assets detail: ${a.items.length} item(s) tracked (${a.ownedCount} owned, ${a.soldCount} sold), worth ${num(a.counted)} ${cur} now against ${num(a.ownedCost)} ${cur} cost for items still owned — a ${a.gain >= 0 ? 'gain' : 'loss'} of ${num(Math.abs(a.gain))} ${cur}.`);
+    }
+    if (kind === 'payroll' && M.Payroll) {
+      const sum = M.Payroll.summary(s);
+      P.unshift(`- Payroll detail: ${sum.activeCount} active employee(s) at a normalised ${num(sum.monthlyCost)} ${cur} per month. ${sum.dueNow.length ? `${sum.dueNow.length} payment(s) totalling ${num(sum.dueNowTotal)} ${cur} are due now${sum.overdue.length ? `, of which ${sum.overdue.length} overdue (${num(sum.overdueTotal)} ${cur}) — settling those reduces the risk of staff problems before it grows.` : '.'}` : 'Nobody is currently due.'} Paid this month so far: ${num(sum.paidThisMonth)} ${cur} across ${sum.paidThisMonthCount} payment(s).`);
+    }
+    return { heading, sub, paragraphs: P };
+  }
+
+  function payrollEmployeesSection() {
+    const s = S.get();
+    const sum = (M.Payroll && M.Payroll.summary) ? M.Payroll.summary(s) : { rows: [], monthlyCost: 0, activeCount: 0 };
+    const rows = sum.rows.slice().sort((a, b) => String(a.due).localeCompare(String(b.due))).map((r) => [
+      r.emp.name || '', r.emp.role || '', num(r.emp.amount),
+      M.Payroll.PERIODS[r.emp.period].label, r.emp.active ? r.due : 'Paused',
+      r.emp.active ? r.status : 'Inactive',
+      r.lastPayment ? `${num(r.lastPayment.amount)} on ${r.lastPayment.date}` : 'Not yet paid',
+    ]);
+    return {
+      heading: 'Payroll — employees',
+      sub: `${sum.activeCount} active employee(s) · normalised cost ${num(sum.monthlyCost)} ${currencyCode()}/month · due now ${num(sum.dueNowTotal)} ${currencyCode()}`,
+      columns: [
+        { label: 'Employee', w: 110 }, { label: 'Role', w: 66 }, { label: 'Amount', w: 72, right: true },
+        { label: 'Period', w: 78 }, { label: 'Next due', w: 62 }, { label: 'Status', w: 58 }, { label: 'Last paid', w: 77 },
+      ],
+      rows,
+      totalRow: ['Monthly cost (normalised)', '', num(sum.monthlyCost), '', '', '', ''],
+    };
+  }
+
+  function payrollPaymentsSection() {
+    const s = S.get();
+    const pr = (M.Payroll && M.Payroll.ensure) ? M.Payroll.ensure(s) : { payments: [] };
+    const rows = pr.payments.slice().sort(byDate).map((p) => [
+      p.date || '', p.employeeName || '', p.dueDate || '', num(p.amount), p.account || '', p.receipt || '',
+    ]);
+    return {
+      heading: 'Payroll — payments made',
+      sub: `${rows.length} payment(s) recorded · amounts in ${currencyCode()}`,
+      columns: [
+        { label: 'Date paid', w: 68 }, { label: 'Employee', w: 122 }, { label: 'For due date', w: 78 },
+        { label: 'Amount', w: 82, right: true }, { label: 'Paid from', w: 92 }, { label: 'Receipt', w: 81 },
+      ],
+      rows,
+      totalRow: ['Total paid out', '', '', num(U.sum(pr.payments, (p) => p.amount)), '', ''],
+    };
+  }
+
+  const BUILDERS = { income: incomeSection, spending: spendingSection, loans: loansSection, assets: assetsSection, payroll: payrollEmployeesSection };
   const TITLES = {
     income: 'Income report', spending: 'Spending report', loans: 'Loans report',
-    assets: 'Assets report', all: 'Full financial report',
+    assets: 'Assets report', payroll: 'Payroll report', all: 'Full financial report',
   };
 
   /* ------------------------------------------------------------ PDF writer */
   const PAGE_W = 595, PAGE_H = 842, MARGIN = 36;
   const USABLE = PAGE_W - MARGIN * 2;
+  const SITE = 'https://stackpillar.github.io/moneta/';
   const NAVY = [0.10, 0.23, 0.36], TEAL = [0.05, 0.62, 0.60];
   const GREY_BG = [0.95, 0.97, 0.98], LINE = [0.82, 0.87, 0.91];
+  const BAR_TEAL = [0.05, 0.62, 0.60], BAR_ORANGE = [0.95, 0.60, 0.30];
 
   function sanitize(text) {
     return String(text == null ? '' : text)
@@ -232,8 +417,9 @@ window.M = window.M || {};
         page.push(`BT /F1 10 Tf ${f(PAGE_W - MARGIN - gw)} ${PAGE_H - 40} Td (${esc(gen)}) Tj ET`);
         const acct = accountName();
         if (acct) {
-          const aw = textW(acct, 10);
-          page.push(`BT /F1 10 Tf ${f(PAGE_W - MARGIN - aw)} ${PAGE_H - 54} Td (${esc(acct)}) Tj ET`);
+          const label = `Prepared for ${acct}`;
+          const aw = textW(label, 10);
+          page.push(`BT /F1 10 Tf ${f(PAGE_W - MARGIN - aw)} ${PAGE_H - 54} Td (${esc(label)}) Tj ET`);
         }
         page.push('0 0 0 rg');
         y = PAGE_H - 64 - 26;
@@ -290,8 +476,60 @@ window.M = window.M || {};
         `${f(MARGIN)} ${f(y - rowH)} m ${f(MARGIN + USABLE)} ${f(y - rowH)} l S`, '0 0 0 rg');
       y -= rowH;
     }
+    /* A quiet grouped bar chart: one chart per report at most, so pages stay
+       open and calm. Colours match the app's own charts. */
+    function drawChart(spec) {
+      const chartH = 98;
+      ensure(chartH + 44);
+      page.push(`BT /F2 9.5 Tf ${MARGIN} ${f(y - 10)} Td (${esc(spec.title)}) Tj ET`);
+      /* legend, right aligned */
+      let lx = MARGIN + USABLE;
+      for (let si = spec.series.length - 1; si >= 0; si--) {
+        const ser = spec.series[si];
+        const tw = textW(ser.name, 7.5);
+        lx -= tw;
+        page.push(`BT /F1 7.5 Tf ${f(lx)} ${f(y - 10)} Td (${esc(ser.name)}) Tj ET`);
+        lx -= 12;
+        page.push(`${ser.color.map(f).join(' ')} rg ${f(lx)} ${f(y - 10)} 7 7 re f 0 0 0 rg`);
+        lx -= 12;
+      }
+      y -= 18;
+      const base = y - chartH;
+      const allVals = spec.series.flatMap((s) => s.values.map((v) => Math.abs(Number(v) || 0)));
+      const maxV = Math.max(1e-9, ...allVals);
+      const n = Math.max(1, spec.labels.length);
+      const groupW = USABLE / n;
+      const barGap = 3;
+      const barW = Math.max(3.5, Math.min(16, (groupW * 0.72 - barGap * (spec.series.length - 1)) / spec.series.length));
+      /* one soft gridline at the top */
+      const topY = base + chartH;
+      page.push('0.88 0.91 0.94 RG 0.5 w', `${f(MARGIN)} ${f(topY)} m ${f(MARGIN + USABLE)} ${f(topY)} l S`);
+      spec.labels.forEach((lab, i) => {
+        const gx = MARGIN + i * groupW;
+        const totalW = spec.series.length * barW + (spec.series.length - 1) * barGap;
+        let bx = gx + (groupW - totalW) / 2;
+        spec.series.forEach((ser) => {
+          const v = Math.max(0, Number(ser.values[i]) || 0);
+          const bh = maxV > 0 ? (v / maxV) * chartH : 0;
+          if (bh > 0.5) page.push(`${ser.color.map(f).join(' ')} rg ${f(bx)} ${f(base)} ${f(barW)} ${f(bh)} re f`);
+          bx += barW + barGap;
+        });
+        page.push('0.45 0.52 0.60 rg',
+          `BT /F1 6.5 Tf ${f(gx + groupW / 2 - textW(lab, 6.5) / 2)} ${f(base - 9)} Td (${esc(lab)}) Tj ET`, '0 0 0 rg');
+      });
+      page.push('0.70 0.76 0.82 RG 0.8 w', `${f(MARGIN)} ${f(base)} m ${f(MARGIN + USABLE)} ${f(base)} l S`, '0 0 0 rg');
+      y = base - 20;
+    }
+    function compactTick(v) {
+      const abs = Math.abs(v);
+      if (abs >= 1e6) return (v / 1e6).toFixed(1) + 'M';
+      if (abs >= 1e3) return (v / 1e3).toFixed(0) + 'k';
+      return String(Math.round(v));
+    }
     function section(sec, first) {
-      ensure(46);
+      /* Keep heading + sub + table header + first row together: never
+         strand a heading at the foot of a page with its table overleaf. */
+      ensure(sec.paragraphs ? 46 : 84);
       if (!first) y -= 8;
       page.push(`BT /F2 13 Tf ${MARGIN} ${f(y - 14)} Td (${esc(sec.heading)}) Tj ET`);
       y -= 20;
@@ -299,6 +537,23 @@ window.M = window.M || {};
         page.push('0.45 0.52 0.60 rg', `BT /F1 8.5 Tf ${MARGIN} ${f(y - 9)} Td (${esc(sec.sub)}) Tj ET`, '0 0 0 rg');
         page.push('0.05 0.62 0.60 rg', `${f(MARGIN)} ${f(y - 15)} ${f(USABLE)} 1.2 re f`, '0 0 0 rg');
         y -= 21;
+      }
+      if (sec.paragraphs) {
+        /* Analysis-style section: wrapped prose paragraphs, page-safe. */
+        sec.paragraphs.forEach((para) => {
+          wrap(para, 9.5, USABLE - 6).forEach((ln) => {
+            ensure(16);
+            page.push(`BT /F1 9.5 Tf ${f(MARGIN + 3)} ${f(y - 10)} Td (${esc(ln)}) Tj ET`);
+            y -= 13.5;
+          });
+          y -= 5;
+        });
+        y -= 8;
+        return;
+      }
+      if (sec.chart) {
+        drawChart(sec.chart);
+        y -= 6;
       }
       const rowH = 15;
       const needHead = () => { ensure(rowH + 12); headerRow(sec.columns, rowH); };
@@ -320,7 +575,7 @@ window.M = window.M || {};
        (before stream lengths are computed below). */
     const totalPages = pages.length;
     pages.forEach((lines, idx) => {
-      const left = `Moneta - personal finance report - generated ${U.todayISO()}`;
+      const left = `Moneta  ·  stackpillar.github.io/moneta  ·  generated ${U.todayISO()}`;
       const right = `Page ${idx + 1} of ${totalPages}`;
       lines.push('0.45 0.52 0.60 rg',
         `${f(MARGIN)} ${f(MARGIN - 4)} m ${f(PAGE_W - MARGIN)} ${f(MARGIN - 4)} l S`,
@@ -337,10 +592,15 @@ window.M = window.M || {};
     const fontOblique = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>');
     const pageObjNums = [];
     const contentObjNums = [];
-    pages.forEach((lines) => {
+    /* One clickable link per page, over the footer's website address. */
+    const footerLabel = `Moneta  ·  stackpillar.github.io/moneta  ·  generated ${U.todayISO()}`;
+    const footerW = textW(footerLabel, 7.5);
+    const annotNums = pages.map(() => addObj(
+      `<< /Type /Annot /Subtype /Link /Rect [${f(MARGIN - 2)} ${f(MARGIN - 17)} ${f(MARGIN + footerW + 2)} ${f(MARGIN - 5)}] /Border [0 0 0] /A << /S /URI /URI (${SITE}) >> >>`));
+    pages.forEach((lines, idx) => {
       const stream = lines.join('\n');
       const cNum = addObj(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-      const pNum = addObj(`<< /Type /Page /Parent 0 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fontReg} 0 R /F2 ${fontBold} 0 R /F3 ${fontOblique} 0 R >> >> /Contents ${cNum} 0 R >>`);
+      const pNum = addObj(`<< /Type /Page /Parent 0 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fontReg} 0 R /F2 ${fontBold} 0 R /F3 ${fontOblique} 0 R >> >> /Annots [${annotNums[idx]} 0 R] /Contents ${cNum} 0 R >>`);
       contentObjNums.push(cNum); pageObjNums.push(pNum);
     });
     const pagesNum = addObj(`<< /Type /Pages /Kids [${pageObjNums.map((n) => n + ' 0 R').join(' ')}] /Count ${pageObjNums.length} >>`);
@@ -371,17 +631,34 @@ window.M = window.M || {};
     if (!s) return;
     const builder = BUILDERS[kind];
     let sections;
-    if (kind === 'all') sections = [summarySection(), incomeSection(), spendingSection(), loansSection(), assetsSection()];
-    else if (builder) sections = [builder()];
+    if (kind === 'all') {
+      sections = [summarySection(), analysisSection('all'), incomeSection(), spendingSection(), loansSection()];
+      const pr = (M.Payroll && M.Payroll.ensure) ? M.Payroll.ensure(s) : null;
+      if (pr && (pr.employees.length || pr.payments.length)) {
+        sections.push(payrollEmployeesSection(), payrollPaymentsSection());
+      }
+      sections.push(assetsSection());
+    }
+    else if (kind === 'payroll') sections = [analysisSection('payroll'), payrollEmployeesSection(), payrollPaymentsSection()];
+    else if (builder) sections = [analysisSection(kind), builder()];
     else return;
     const bytes = buildPdf(TITLES[kind] || 'Moneta report', sections);
     const stamp = U.todayISO();
     const name = kind === 'all' ? `moneta-report-${stamp}.pdf` : `moneta-${kind}-${stamp}.pdf`;
     M.UI.downloadFile(name, bytes, 'application/pdf');
     M.UI.toast('PDF report downloaded');
+    if (M.Aura) M.Aura.award('report', 'PDF report downloaded', 15);
   }
 
-  M.PdfReport = { download, build: buildPdf, sections: (kind) => (kind === 'all'
-    ? [summarySection(), incomeSection(), spendingSection(), loansSection(), assetsSection()]
-    : [BUILDERS[kind]()]) };
+  M.PdfReport = { download, build: buildPdf, sections: (kind) => {
+    if (kind === 'all') {
+      const out = [summarySection(), analysisSection('all'), incomeSection(), spendingSection(), loansSection()];
+      const pr = (M.Payroll && M.Payroll.ensure) ? M.Payroll.ensure(S.get()) : null;
+      if (pr && (pr.employees.length || pr.payments.length)) out.push(payrollEmployeesSection(), payrollPaymentsSection());
+      out.push(assetsSection());
+      return out;
+    }
+    if (kind === 'payroll') return [analysisSection('payroll'), payrollEmployeesSection(), payrollPaymentsSection()];
+    return [analysisSection(kind), BUILDERS[kind]()];
+  } };
 })(window.M);

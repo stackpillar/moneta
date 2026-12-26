@@ -6,7 +6,7 @@ window.M = window.M || {};
 
   const PAGE_TITLES = {
     dashboard: 'Today', income: 'Money in', spending: 'Money out', flow: 'Money flow',
-    savings: 'Savings & goals', loans: 'Loans', assets: 'Assets & net worth',
+    savings: 'Savings & goals', loans: 'Loans', assets: 'Assets & net worth', payroll: 'Payroll',
     trends: 'Trends', trendStrength: 'Trend strength', people: 'People & projects', plan: '5-Year plan',
     projects: 'Projects', settings: 'Settings', correlation: 'Correlation',
     landing: 'Moneta', about: 'About Moneta',
@@ -25,7 +25,7 @@ window.M = window.M || {};
     dashboard: ['nav.today', 'Today'], flow: ['nav.flow', 'Money flow'],
     income: ['nav.in', 'Money in'], spending: ['nav.out', 'Money out'],
     savings: ['nav.savings', 'Savings & goals'], assets: ['nav.assets', 'Assets & net worth'],
-    loans: ['nav.loans', 'Loans'], trends: ['nav.trends', 'Trends'], trendStrength: ['nav.trendStrength', 'Trend strength'],
+    loans: ['nav.loans', 'Loans'], payroll: ['nav.payroll', 'Payroll'], trends: ['nav.trends', 'Trends'], trendStrength: ['nav.trendStrength', 'Trend strength'],
     people: ['nav.people', 'People & projects'], plan: ['nav.plan', '5-year plan'],
     projects: ['nav.projects', 'Projects'], settings: ['nav.settings', 'Settings'], correlation: ['nav.correlation', 'Correlation'],
     landing: ['page.landing', 'Moneta'], about: ['page.about', 'About Moneta'],
@@ -51,6 +51,7 @@ window.M = window.M || {};
       { id: 'savings', icon: 'savings' },
       { id: 'assets', icon: 'assets' },
       { id: 'loans', icon: 'loans', badge: 'loans' },
+      { id: 'payroll', icon: 'briefcase', badge: 'payroll' },
     ] },
     { key: 'insight', items: [
       { id: 'trends', icon: 'trends' },
@@ -224,7 +225,7 @@ window.M = window.M || {};
     if (installed) return '';
     try { if (localStorage.getItem('moneta.webbanner.dismissed') === '1') return ''; } catch (e) {}
     const ua = navigator.userAgent || '';
-    const REL = 'https://github.com/stackpillar/moneta/releases/download/v2.0.10/';
+    const REL = 'https://github.com/stackpillar/moneta/releases/download/v2.0.11/';
     let label = 'Get the Moneta app';
     let url = 'https://stackpillar.github.io/moneta/download.html';
     if (/android/i.test(ua)) { label = 'Download for Android'; url = REL + 'Moneta-debug.apk'; }
@@ -246,6 +247,7 @@ window.M = window.M || {};
     const cloud = M.Sync && M.Sync.isConfigured()
       ? `<button class="icon-btn cloud-btn" data-action="cloud-sync" title="Sync now">${M.Icon('cloud', 17)}</button>`
       : '';
+    const auraView = (M.Aura && M.Aura.view) ? M.Aura.view(s) : null;
     document.getElementById('app').innerHTML = `
       <div class="app-shell">
         <div class="sidebar-backdrop" data-action="close-sidebar"></div>
@@ -266,7 +268,7 @@ window.M = window.M || {};
             </a>
             <div class="user-card">
               <span class="avatar avatar-sm" id="sidebarAvatar"><img src="${M.LogoSrc}" alt=""></span>
-              <div class="user-copy"><strong id="sidebarName">${U.esc(account)}</strong><span id="sidebarSub">${U.esc(s.config.currency)} · ${cloud ? 'synced across devices' : 'saved on this device'}</span></div>
+              <div class="user-copy"><strong id="sidebarName">${U.esc(account)}</strong><span id="sidebarSub">${U.esc(s.config.currency)} · ${cloud ? 'synced across devices' : 'saved on this device'}${auraView && auraView.tierIndex > 0 ? ` · Aura ${U.esc(auraView.tier)}` : ''}</span></div>
               <button class="icon-btn sm user-logout" data-action="logout" title="Sign out" aria-label="Sign out">${I('logout', 15)}</button>
             </div>
           </div>
@@ -359,6 +361,13 @@ window.M = window.M || {};
       badge.textContent = loans.overdueCount ? String(loans.overdueCount) : '';
       badge.classList.toggle('show', loans.overdueCount > 0);
     }
+    const payrollBadge = document.getElementById('payrollBadge');
+    if (payrollBadge && M.Payroll && M.Payroll.summary) {
+      const overdueCount = M.Payroll.summary().overdue.length;
+      payrollBadge.textContent = overdueCount ? String(overdueCount) : '';
+      payrollBadge.classList.toggle('show', overdueCount > 0);
+    }
+    if (M.Aura && M.Aura.init) M.Aura.init();
     const sidebarName = document.getElementById('sidebarName');
     if (sidebarName) sidebarName.textContent = name;
     const sidebarAvatar = document.getElementById('sidebarAvatar');
@@ -989,12 +998,14 @@ window.M = window.M || {};
       app: 'Moneta', version: 1, exportedAt: new Date().toISOString(),
       config: s.config, income: s.income, spending: s.spending, loans: s.loans,
       savings: s.savings, plan: s.plan, assets: s.assets || [], projects: s.projects || [],
+      payroll: s.payroll || { employees: [], payments: [] },
     };
     downloadFile(`moneta-backup-${U.todayISO()}.json`, JSON.stringify(payload, null, 2), 'application/json');
     /* Remember when a backup last left the device: Settings shows it, and the
        reminder rule reads it. Best-effort - a private window has no storage. */
     try { localStorage.setItem('moneta.backup.last.v1', new Date().toISOString()); } catch (e) { /* private mode */ }
     toast('Backup downloaded');
+    if (M.Aura) M.Aura.award('backup', 'Backup downloaded', 25);
   }
 
   function importJSON(file) {
@@ -1185,6 +1196,17 @@ window.M = window.M || {};
           if (M.PdfReport) M.PdfReport.download(el.dataset.kind);
           break;
         }
+        case 'dl-xlsx': {
+          closeDlMenus();
+          if (M.XlsxWorkbook) {
+            try {
+              const n = M.XlsxWorkbook.download(`Moneta-${U.todayISO()}.xlsx`);
+              toast(`Excel workbook downloaded — ${n} sheets, with charts`);
+              if (M.Aura) M.Aura.award('report', 'Excel workbook exported', 15);
+            } catch (err) { toast(err.message || 'Could not build the workbook', 'error'); }
+          }
+          break;
+        }
         default: break;
       }
     });
@@ -1268,6 +1290,7 @@ window.M = window.M || {};
         <button class="dl-menu-item" role="menuitem" data-action="dl-csv" data-kind="${kind}"><span class="dl-menu-item-main">CSV</span><span class="dl-menu-item-sub">This section, for a spreadsheet</span></button>
         <button class="dl-menu-item" role="menuitem" data-action="dl-pdf" data-kind="${kind}"><span class="dl-menu-item-main">PDF report</span><span class="dl-menu-item-sub">This section, formatted to read or print</span></button>
         <button class="dl-menu-item" role="menuitem" data-action="dl-pdf" data-kind="all"><span class="dl-menu-item-main">PDF report — everything</span><span class="dl-menu-item-sub">Summary plus money in, money out, loans and assets</span></button>
+        <button class="dl-menu-item" role="menuitem" data-action="dl-xlsx"><span class="dl-menu-item-main">Excel workbook (.xlsx)</span><span class="dl-menu-item-sub">All sheets, formatted, with native charts</span></button>
       </div>
     </div>`;
   }

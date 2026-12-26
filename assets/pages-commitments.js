@@ -488,7 +488,9 @@ window.M = window.M || {};
   };
 
   UI.action('export-assets', () => {
-    const rows = S.get().assets.slice().sort((a, b) => a.date.localeCompare(b.date));
+    /* The register the page shows: standalone assets plus purchases flagged
+       as assets in Spending, valued as the page values them. */
+    const rows = S.assetsSummary().items.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
     UI.exportCSV(`moneta-assets-${U.todayISO()}.csv`,
       ['Date', 'Item', 'Category', 'Cost', 'Value', 'Status', 'Notes'],
       rows.map((a) => [a.date, a.item, a.category, a.cost, a.value, a.status, a.notes]));

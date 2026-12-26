@@ -467,6 +467,7 @@ window.M = window.M || {};
             <p class="auth-note">${mode === 'signup'
               ? 'Already using Moneta on another device? Sign in instead — your data downloads automatically.'
               : 'New device? Sign in with the same username and password.'}</p>
+            <p class="auth-legal"><a href="https://stackpillar.github.io/moneta/privacy.html" target="_blank" rel="noopener">Privacy</a><span aria-hidden="true"> · </span><a href="https://stackpillar.github.io/moneta/terms.html" target="_blank" rel="noopener">Terms</a><span aria-hidden="true"> · </span><a href="https://stackpillar.github.io/moneta/releases.html" target="_blank" rel="noopener">Release notes</a></p>
           </div>
         </main>
 

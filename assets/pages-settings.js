@@ -741,6 +741,31 @@ window.M = window.M || {};
         })}
 
         ${UI.section({
+          icon: 'sparkles', title: 'Aura & referrals',
+          sub: 'Moneta Aura Points — earned for trustworthy habits, spent on nothing but pride',
+          body: UI.card({
+            title: 'Your Aura',
+            sub: 'Points for backups, reports and invites. Tiers: Spark · Glow · Radiant · Luminous · Halo · AUREA — the Definitive Aura',
+            body: (() => {
+              const av = M.Aura ? M.Aura.view(s) : { points: 0, tier: 'Spark', tierIndex: 0, nextTier: null, toNext: 0, progress: 0, link: '', referredBy: '', events: [] };
+              return `<div class="data-stats">
+                <div><span>Aura points</span><strong>${av.points}</strong></div>
+                <div><span>Current tier</span><strong>${U.esc(av.tier)}</strong></div>
+                <div><span>Next tier</span><strong>${av.nextTier ? `${U.esc(av.nextTier)} · ${av.toNext} pts to go` : 'AUREA — the Definitive Aura'}</strong></div>
+              </div>
+              ${UI.progress(av.progress)}
+              <p class="form-note" style="margin-top:12px">Earn points by downloading a backup (+25) or a PDF report (+15), sharing your invite link below (+5 a day), and joining via a friend&rsquo;s invite (+50). Points sync with your encrypted vault.</p>
+              <div class="field" style="margin-top:10px"><label>Your invite link</label>
+                <div class="input-suffix"><input class="input" id="auraLink" readonly value="${U.esc(av.link)}">
+                <button class="btn ghost sm" data-action="aura-copy" type="button">Copy link</button></div>
+              </div>
+              ${av.referredBy ? `<p class="form-note">You joined via invite code <strong>${U.esc(av.referredBy)}</strong> — welcome points already credited.</p>` : ''}
+              ${av.events.length ? `<div class="settings-sub" style="margin-top:14px">Recent Aura</div>${av.events.map((ev) => `<div class="pace-row"><span>${U.esc(ev.label)} <span class="muted">· ${U.fmtDate(ev.date, 'short')}</span></span><span class="amount-pos">+${ev.points}</span></div>`).join('')}` : ''}`;
+            })(),
+          }),
+        })}
+
+        ${UI.section({
           icon: 'shield', title: 'Data & backup', key: 'data',
           open: !!(((UI.state && UI.state.query) || {}).section === 'data'),
           sub: 'Saved on this device, mirrored to your encrypted vault',
@@ -997,9 +1022,9 @@ window.M = window.M || {};
 
   UI.action('export-workbook', () => {
     try {
-      const bytes = M.Workbook.download(`Moneta-${U.todayISO()}.xls`);
-      const tabs = M.Workbook.build().length;
-      UI.toast(`Workbook exported — ${tabs} tabs`);
+      const tabs = M.XlsxWorkbook.download(`Moneta-${U.todayISO()}.xlsx`);
+      UI.toast(`Excel workbook exported — ${tabs} sheets, with charts`);
+      if (M.Aura) M.Aura.award('report', 'Excel workbook exported', 15);
     } catch (error) {
       UI.toast(error.message || 'Could not build the workbook', 'error');
     }
@@ -1458,6 +1483,24 @@ window.M = window.M || {};
       UI.toast(error.message || 'Could not check for updates', 'error');
     } finally {
       if (btn) { btn.disabled = false; btn.innerHTML = original; }
+    }
+  });
+
+  UI.action('aura-copy', async () => {
+    const link = M.Aura ? M.Aura.referralLink(S.get()) : '';
+    try {
+      await navigator.clipboard.writeText(link);
+      UI.toast('Invite link copied');
+    } catch (e) {
+      UI.toast('Copy this link: ' + link, 'info');
+    }
+    if (M.Aura) {
+      const today = U.todayISO();
+      const sharedToday = M.Aura.view().events.some((ev) => ev.kind === 'share' && ev.date === today);
+      if (!sharedToday) {
+        M.Aura.award('share', 'Invite link shared', 5);
+        UI.toast('+5 Aura for spreading the word');
+      }
     }
   });
 
