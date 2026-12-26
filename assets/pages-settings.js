@@ -720,6 +720,27 @@ window.M = window.M || {};
         })}
 
         ${UI.section({
+          icon: 'info', title: 'About Moneta',
+          sub: 'Version, release notes, privacy and terms',
+          body: UI.card({
+            title: 'About Moneta',
+            sub: 'Kept on the website so this page stays uncluttered — one tap away, always current',
+            body: `<div class="data-stats">
+                <div><span>Version</span><strong id="aboutVersion">…</strong></div>
+                <div><span>Platforms</span><strong>Web · Windows · Linux · macOS · Android · iOS</strong></div>
+                <div><span>Your data</span><strong>On your device · encrypted sync optional</strong></div>
+              </div>
+              <div class="data-actions">
+                <a class="btn ghost" href="https://stackpillar.github.io/moneta/releases.html" target="_blank" rel="noopener">Release notes</a>
+                <a class="btn ghost" href="https://stackpillar.github.io/moneta/privacy.html" target="_blank" rel="noopener">Privacy policy</a>
+                <a class="btn ghost" href="https://stackpillar.github.io/moneta/terms.html" target="_blank" rel="noopener">Terms of use</a>
+                <a class="btn ghost" href="https://stackpillar.github.io/moneta/download.html" target="_blank" rel="noopener">Download page</a>
+              </div>
+              <p class="form-note">Links open in your browser and always show the current published versions. The newest release notes also live under Settings → Updates → “What changed”.</p>`,
+          }),
+        })}
+
+        ${UI.section({
           icon: 'shield', title: 'Data & backup', key: 'data',
           open: !!(((UI.state && UI.state.query) || {}).section === 'data'),
           sub: 'Saved on this device, mirrored to your encrypted vault',
@@ -755,6 +776,13 @@ window.M = window.M || {};
       after() {
         bindNotifications();
         bindBiometric();
+
+        const aboutVer = document.getElementById('aboutVersion');
+        if (aboutVer && M.AppUpdater && M.AppUpdater.installed) {
+          M.AppUpdater.installed()
+            .then((here) => { aboutVer.textContent = here && here.version ? here.version : 'Web version'; })
+            .catch(() => { aboutVer.textContent = 'Web version'; });
+        }
 
         /* Hovering (or tabbing to) a card previews its palette without
            saving it; leaving puts the saved theme back. The preview paints
@@ -1444,13 +1472,13 @@ window.M = window.M || {};
         try {
           const feed = await M.AppUpdater.manifest();
           box.innerHTML = feed && feed.notes
-            ? `<p class="update-notes">${U.esc(feed.notes)}</p>`
+            ? `${feed.version ? `<p class="form-note">Latest published release: <strong>v${U.esc(feed.version)}</strong> · ${U.fmtDate(U.todayISO(), 'long')}</p>` : ''}<p class="update-notes">${U.esc(feed.notes)}</p>`
             : '<p class="form-note">No published notes yet.</p>';
         } catch (e) {
           box.innerHTML = '<p class="form-note">The feed could not be reached.</p>';
         }
       },
-      footer: `<button class="btn ghost" data-action="close-modal">Close</button>`,
+      footer: `<a class="btn ghost" href="https://stackpillar.github.io/moneta/releases.html" target="_blank" rel="noopener">Full release history</a><button class="btn primary" data-action="close-modal">Close</button>`,
     });
   });
 

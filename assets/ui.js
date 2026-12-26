@@ -1138,6 +1138,7 @@ window.M = window.M || {};
   /* --------------------------------------------------------------- events */
   function bindGlobal() {
     document.addEventListener('click', (e) => {
+      if (!e.target.closest('.dl-menu')) closeDlMenus();
       const el = e.target.closest('[data-action]');
       if (!el) return;
       const name = el.dataset.action;
@@ -1165,6 +1166,25 @@ window.M = window.M || {};
         }
         case 'add-entry': actions['add-entry'] ? actions['add-entry'](el, e) : null; break;
         case 'print': window.print(); break;
+        case 'dl-menu': {
+          const pop = el.closest('.dl-menu').querySelector('.dl-menu-pop');
+          const willOpen = pop.hidden;
+          closeDlMenus();
+          pop.hidden = !willOpen;
+          el.setAttribute('aria-expanded', String(willOpen));
+          break;
+        }
+        case 'dl-csv': {
+          closeDlMenus();
+          const act = actions['export-' + el.dataset.kind];
+          if (act) act(el, e);
+          break;
+        }
+        case 'dl-pdf': {
+          closeDlMenus();
+          if (M.PdfReport) M.PdfReport.download(el.dataset.kind);
+          break;
+        }
         default: break;
       }
     });
@@ -1236,13 +1256,33 @@ window.M = window.M || {};
   });
   }
 
+  /* The one download control used by every ledger page: a dropdown pairing
+     the CSV (for spreadsheets) with a formatted PDF report (for reading,
+     printing and sharing), plus the combined all-sections PDF. `kind` is
+     the page's own export action name ('income', 'spending', 'loans',
+     'assets'); the CSV item reuses that page's existing export action. */
+  function downloadMenu(kind) {
+    return `<div class="dl-menu">
+      <button class="btn ghost" data-action="dl-menu" aria-haspopup="menu" aria-expanded="false">${I('download', 16)} Download ${I('chevronDown', 14)}</button>
+      <div class="dl-menu-pop" role="menu" hidden>
+        <button class="dl-menu-item" role="menuitem" data-action="dl-csv" data-kind="${kind}"><span class="dl-menu-item-main">CSV</span><span class="dl-menu-item-sub">This section, for a spreadsheet</span></button>
+        <button class="dl-menu-item" role="menuitem" data-action="dl-pdf" data-kind="${kind}"><span class="dl-menu-item-main">PDF report</span><span class="dl-menu-item-sub">This section, formatted to read or print</span></button>
+        <button class="dl-menu-item" role="menuitem" data-action="dl-pdf" data-kind="all"><span class="dl-menu-item-main">PDF report — everything</span><span class="dl-menu-item-sub">Summary plus money in, money out, loans and assets</span></button>
+      </div>
+    </div>`;
+  }
+  function closeDlMenus() {
+    document.querySelectorAll('.dl-menu-pop:not([hidden])').forEach((pop) => { pop.hidden = true; });
+    document.querySelectorAll('[data-action="dl-menu"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  }
+
   M.UI = {
     state, action, init, render, go, updateChrome, enter, renderShell,
     pageHead, kpi, trend, card, badge, statusBadge, emptyState, progress, section,
     healthItem, avatar, money, moneyOrDash,
     openModal, closeModal, confirmDialog, toast, undoToast, refresh,
     showNotification, openNotifications, updateNotifyBadge,
-    downloadFile, exportCSV, exportRows, exportJSON, importJSON,
+    downloadFile, exportCSV, exportRows, exportJSON, importJSON, downloadMenu,
     greeting, sourceOptions, accountOptions, categoryOptions, groupOptions, monthOptions,
     picker, pickerOptions, pickerValue, bindPickers, bindJumps,
     setFilter, debounce, PAGE_TITLES,

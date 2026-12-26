@@ -1674,6 +1674,23 @@ html[data-dark] .budget-strip.over .budget-strip-icon { color: #F28B91; }
   .web-banner-btn { order: 3; }
 }
 
+/* Download dropdown (CSV / PDF report / full report) on the ledger pages. */
+.dl-menu { position: relative; display: inline-block; }
+.dl-menu-pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 70;
+  min-width: 252px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: var(--shadow-lg);
+}
+.dl-menu-item {
+  display: flex; flex-direction: column; gap: 1px; width: 100%;
+  padding: 8px 10px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600;
+  text-align: left; cursor: pointer;
+}
+.dl-menu-item:hover, .dl-menu-item:focus-visible { background: var(--surface-2); }
+.dl-menu-item-sub { font-size: 10.5px; font-weight: 400; color: var(--muted); }
+
 /* Theme picker in Settings */
 .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .theme-card {
