@@ -85,6 +85,35 @@ window.M = window.M || {};
     });
   }
 
+  /* Money out does not repeat the whole budget board — the dashboard's
+     Budget tab owns it. This strip only warns when a limit is actually
+     under pressure and links there; when everything is inside its limit it
+     stays a single quiet line. */
+  function budgetStrip(month, s) {
+    const limits = (s.config.categories || []).filter((c) => c.budget > 0);
+    const link = `<a class="link-arrow" href="#/dashboard?sub=budget">View budgets on Today ${I('arrowRight', 14)}</a>`;
+    if (!limits.length) {
+      return `<div class="budget-strip ok"><span class="budget-strip-icon">${I('target', 16)}</span><span>No category budgets set.</span>${link}</div>`;
+    }
+    const roll = (month.rollover || {}).byCategory || {};
+    let over = [], near = [];
+    limits.forEach((c) => {
+      const spent = (month.categories || {})[c.name] || 0;
+      const eff = c.budget + (c.rollover && roll[c.name] ? roll[c.name] : 0);
+      if (eff <= 0) return;
+      if (spent > eff) over.push({ name: c.name, by: spent - eff });
+      else if (spent / eff >= 0.85) near.push({ name: c.name, pct: spent / eff });
+    });
+    over.sort((a, b) => b.by - a.by);
+    if (over.length) {
+      return `<div class="budget-strip over"><span class="budget-strip-icon">${I('alert', 16)}</span><span><strong>${over.length} ${over.length === 1 ? 'category is' : 'categories are'} over budget</strong> — ${U.esc(over[0].name)} is ${money(over[0].by)} over its limit.</span>${link}</div>`;
+    }
+    if (near.length) {
+      return `<div class="budget-strip warn"><span class="budget-strip-icon">${I('alert', 16)}</span><span><strong>${near.length} ${near.length === 1 ? 'category is' : 'categories are'} close to the limit</strong> — ${U.esc(near[0].name)} at ${U.pct(near[0].pct, 0)}.</span>${link}</div>`;
+    }
+    return `<div class="budget-strip ok"><span class="budget-strip-icon">${I('check', 16)}</span><span>All ${limits.length} category budgets are within their limits this month.</span>${link}</div>`;
+  }
+
   /**
    * Creates savings goal card for dashboard
    * @param {object} d - Dashboard data
@@ -228,7 +257,9 @@ window.M = window.M || {};
     const monthsToGoal = remaining > 0 && recentNet > 0 ? Math.ceil(remaining / recentNet) : null;
     const mixTotal = U.sum(d.mix, (x) => x.value);
     const maxComp = Math.max(d.bd.savings, d.bd.assets, d.bd.owedToMe, Math.abs(d.bd.iOwe), 1);
-    const sub = UI.state.dashboardSub || 'overview';
+    const subKeys = ['overview', 'activity', 'budget', 'forecast'];
+    const fromQuery = UI.state.query && subKeys.includes(UI.state.query.sub) ? UI.state.query.sub : null;
+    const sub = fromQuery || (subKeys.includes(UI.state.dashboardSub) ? UI.state.dashboardSub : 'overview');
 
     const compRow = (label, value, color, icon) => {
       const w = Math.min(100, Math.abs(value) / maxComp * 100);
@@ -890,7 +921,7 @@ window.M = window.M || {};
         ${UI.kpi({ label: 'This year', value: money(yearTotal), icon: 'yearly', tone: 'teal', foot: `<span class="kpi-sub">${year} to date</span>` })}
         ${UI.kpi({ label: 'Average entry', value: money(all.length ? U.sum(all, (t) => t.amount) / all.length : 0), icon: 'wallet', tone: 'purple', foot: `<span class="kpi-sub">Across all spending</span>` })}
       </div>
-      ${budgetCard(cur, s)}
+      ${budgetStrip(cur, s)}
       ${UI.card({
         title: 'Spending ledger', sub: 'Group and category are applied automatically',
         body: `<div class="table-toolbar">
@@ -916,9 +947,8 @@ window.M = window.M || {};
     return {
       html,
       after() {
-        /* The budget bars at the top are shortcuts to this page filtered by
-           category — bindJumps holds the button guard, so a bar's edit
-           pencil opens its editor instead of navigating. */
+        /* Rows are shortcuts to the entry they summarise (bindJumps holds
+           the button guard, so row action buttons keep their own clicks). */
         UI.bindJumps();
         renderSpendingRows();
         const q = document.getElementById('spendingSearch');

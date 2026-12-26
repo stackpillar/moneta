@@ -211,6 +211,35 @@ window.M = window.M || {};
     </a>`;
   }
 
+  /* Browser-only install banner. The site is app-first: a web visitor is
+     nudged to the native build for their platform (biometric unlock,
+     offline, auto-updates), with the direct file for that OS. Installed
+     apps never see it — Electron exposes MonetaDesktop and Capacitor
+     reports a native platform; a plain browser has neither. Dismissing it
+     is remembered per browser. */
+  function webAppBanner() {
+    const cap = window.Capacitor;
+    const installed = !!window.MonetaDesktop
+      || !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+    if (installed) return '';
+    try { if (localStorage.getItem('moneta.webbanner.dismissed') === '1') return ''; } catch (e) {}
+    const ua = navigator.userAgent || '';
+    const REL = 'https://github.com/stackpillar/moneta/releases/download/v2.0.9/';
+    let label = 'Get the Moneta app';
+    let url = 'https://stackpillar.github.io/moneta/download.html';
+    if (/android/i.test(ua)) { label = 'Download for Android'; url = REL + 'Moneta-debug.apk'; }
+    else if (/iphone|ipad|ipod/i.test(ua)) { label = 'Download for iPhone & iPad'; url = REL + 'Moneta-ios-unsigned.ipa'; }
+    else if (/macintosh|mac os x/i.test(ua)) { label = 'Download for macOS'; url = REL + 'Moneta-darwin-universal.zip'; }
+    else if (/windows/i.test(ua)) { label = 'Download for Windows'; url = REL + 'Moneta-win64-portable.zip'; }
+    else if (/linux/i.test(ua)) { label = 'Download for Linux'; url = REL + 'Moneta-linux-x64.tar.gz'; }
+    return `<div class="web-banner" role="note">
+      <span class="web-banner-icon">${I('smartphone', 18)}</span>
+      <span class="web-banner-text"><strong>You're using the browser version.</strong> The app adds biometric unlock, offline mode and automatic updates.</span>
+      <a class="btn primary web-banner-btn" href="${url}" target="_blank" rel="noopener">${I('download', 15)} ${label}</a>
+      <button class="icon-btn web-banner-close" data-action="web-banner-dismiss" aria-label="Dismiss install suggestion">${I('close', 15)}</button>
+    </div>`;
+  }
+
   function renderShell() {
     const s = S.get();
     const account = S.currentUser() || s.config.name || 'Your workspace';
@@ -270,6 +299,7 @@ window.M = window.M || {};
               <button class="avatar avatar-btn" id="topAvatar" data-action="go-settings" title="Settings"><img src="${M.LogoSrc}" alt=""></button>
             </div>
           </header>
+          ${webAppBanner()}
           <main class="content" id="content"></main>
           <footer class="app-footer">
             <span>Moneta · your money, your devices</span>
@@ -1127,6 +1157,12 @@ window.M = window.M || {};
           break;
         case 'close-modal': closeModal(); break;
         case 'go-settings': go('settings'); break;
+        case 'web-banner-dismiss': {
+          const banner = el.closest('.web-banner');
+          if (banner) banner.remove();
+          try { localStorage.setItem('moneta.webbanner.dismissed', '1'); } catch (e) {}
+          break;
+        }
         case 'add-entry': actions['add-entry'] ? actions['add-entry'](el, e) : null; break;
         case 'print': window.print(); break;
         default: break;

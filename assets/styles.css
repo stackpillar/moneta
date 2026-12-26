@@ -140,13 +140,13 @@ h1, h2, h3, h4, p { margin: 0; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: pulse 2.4s infinite; }
 .date-pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
-  border-radius: 999px; background: #fff; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
   color: var(--muted); font-size: 10.5px; white-space: nowrap;
 }
 .avatar {
   width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
   background: linear-gradient(135deg, var(--navy-2), var(--teal));
-  color: #fff; font-weight: 700; font-size: 11.5px; border: 2px solid #fff;
+  color: #fff; font-weight: 700; font-size: 11.5px; border: 2px solid var(--line);
   box-shadow: 0 4px 12px -4px rgba(17, 36, 59, .5); flex: 0 0 auto;
 }
 .avatar-sm { width: 30px; height: 30px; font-size: 10px; border-width: 1px; }
@@ -904,13 +904,14 @@ html[data-dark] .tabbar { background: color-mix(in srgb, var(--surface) 94%, tra
      buttons end up half-hidden behind the title. */
   .topbar {
     height: auto; flex-direction: column; align-items: stretch;
-    gap: 8px; padding: 9px 12px 8px;
+    gap: 8px; padding: 10px 14px 10px;
   }
-  .topbar-left { align-items: center; }
+  .topbar-left { align-items: center; justify-content: space-between; width: 100%; }
   .topbar-left > div { min-width: 0; }
   .topbar-right {
-    gap: 6px; overflow-x: auto; padding-bottom: 2px;
+    gap: 8px; overflow-x: auto; padding-bottom: 2px;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    justify-content: flex-end; width: 100%;
   }
   .topbar-right::-webkit-scrollbar { display: none; }
   .topbar-right > * { flex: 0 0 auto; }
@@ -921,9 +922,6 @@ html[data-dark] .tabbar { background: color-mix(in srgb, var(--surface) 94%, tra
   .kpi-grid, .health-strip { grid-template-columns: 1fr; }
   .kpi-value { font-size: 23px; }
   .page-title { font-size: 24px; }
-  .topbar { height: 64px; padding: 0 14px; }
-  .topbar-right { gap: 7px; }
-  .topbar-right .btn.primary { padding: 8px 10px; font-size: 11px; }
   .breadcrumb { display: none; }
   .topbar h2 { margin-top: 0; }
   .form-grid, .settings-form .form-grid, .plan-form { grid-template-columns: 1fr; }
@@ -1518,6 +1516,7 @@ html[data-theme="tide"] {
 /* Dark themes need the light art direction painted back in. The attribute is
    set from the theme's own `dark` flag, so a new dark palette is one variable
    block and nothing else. */
+html[data-dark] { color-scheme: dark; }
 html[data-dark] body {
   background:
     radial-gradient(1100px 600px at 88% -10%, rgba(47, 184, 174, .08), transparent 60%),
@@ -1592,6 +1591,88 @@ html[data-dark] .icon-btn:hover { background: var(--surface-2); color: var(--ink
 html[data-dark] .icon-btn-lg { background: var(--surface-2); color: var(--ink); }
 html[data-dark] .icon-btn-lg:hover { background: var(--surface); }
 html[data-dark] .kpi-card { background: var(--surface); border-color: var(--line); }
+
+/* Pills and tinted chips: the light themes paint these as pale blocks
+   (#E7F7EE, #FDECEC, #FFF3E4…), which in a dark theme become glaring white
+   spots. In dark they are translucent tints of their own hue with the text
+   brightened to match, so only the colour is pale, never the surface. */
+html[data-dark] .badge-green, html[data-dark] .trend.good,
+html[data-dark] .health-status.tone-green, html[data-dark] .health-icon.tone-green {
+  background: rgba(46, 160, 90, .16); color: #8FE0B0;
+}
+html[data-dark] .badge-red, html[data-dark] .trend.bad,
+html[data-dark] .health-status.tone-red, html[data-dark] .health-icon.tone-red {
+  background: rgba(229, 72, 77, .16); color: #F2A0A5;
+}
+html[data-dark] .badge-orange, html[data-dark] .health-status.tone-orange,
+html[data-dark] .health-icon.tone-orange {
+  background: rgba(242, 153, 74, .16); color: #F7C489;
+}
+html[data-dark] .badge-gray, html[data-dark] .trend.flat,
+html[data-dark] .health-status.tone-gray, html[data-dark] .badge-navy {
+  background: rgba(148, 163, 184, .16); color: #B9C9D8;
+}
+html[data-dark] .badge-teal, html[data-dark] .health-status.tone-teal,
+html[data-dark] .health-icon.tone-teal {
+  background: color-mix(in srgb, var(--teal) 16%, transparent);
+  color: color-mix(in srgb, var(--teal) 62%, #fff);
+}
+html[data-dark] .badge-purple {
+  background: rgba(142, 123, 232, .18); color: #C4B8F5;
+}
+html[data-dark] .health-item { background: var(--surface-2); }
+html[data-dark] .health-icon { background: rgba(148, 163, 184, .14); color: var(--muted); }
+html[data-dark] .amount-pos, html[data-dark] .activity-amount.income { color: #5CC98E; }
+html[data-dark] .amount-neg, html[data-dark] .activity-amount.spending { color: #F28B91; }
+html[data-dark] .tone-green .kpi-icon { color: #5CC98E; }
+html[data-dark] .tone-red .kpi-icon { color: #F28B91; }
+html[data-dark] .tone-orange .kpi-icon { color: #F7C489; }
+html[data-dark] .tone-purple .kpi-icon { color: #BBA9F5; }
+html[data-dark] .tone-navy .kpi-icon { color: #B9C9D8; background: rgba(148, 163, 184, .14); }
+html[data-dark] .tab span { background: rgba(255, 255, 255, .08); }
+html[data-dark] .tab.active span {
+  color: color-mix(in srgb, var(--teal) 62%, #fff);
+  background: color-mix(in srgb, var(--teal) 16%, transparent);
+}
+html[data-dark] .data-table .clickable:hover td { background: rgba(255, 255, 255, .03); }
+
+/* Slim budget warning strip on Money out: one line, only loud when a limit
+   is actually breached, linking to the Budget tab on Today where the full
+   board lives. */
+.budget-strip {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 16px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface-2);
+  font-size: 12px; color: var(--ink);
+}
+.budget-strip .link-arrow { margin-left: auto; }
+.budget-strip-icon { display: grid; place-items: center; flex: 0 0 auto; color: var(--teal-dark); }
+.budget-strip.warn { background: rgba(242, 153, 74, .12); border-color: rgba(242, 153, 74, .4); }
+.budget-strip.warn .budget-strip-icon { color: #C97720; }
+html[data-dark] .budget-strip.warn .budget-strip-icon { color: #F7C489; }
+.budget-strip.over { background: rgba(229, 72, 77, .10); border-color: rgba(229, 72, 77, .38); }
+.budget-strip.over .budget-strip-icon { color: #C93A3F; }
+html[data-dark] .budget-strip.over .budget-strip-icon { color: #F28B91; }
+
+/* Browser-only install banner (never rendered in the installed apps).
+   Sits under the topbar, aligned with the content padding, so it reads as
+   part of the chrome rather than a popup. */
+.web-banner {
+  display: flex; align-items: center; gap: 12px;
+  margin: 14px 28px 0; padding: 11px 14px;
+  border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink);
+  font-size: 12.5px; line-height: 1.45;
+}
+.web-banner-icon { display: grid; place-items: center; flex: 0 0 auto; color: var(--teal-dark); }
+.web-banner-text { flex: 1; min-width: 0; color: var(--muted); }
+.web-banner-text strong { color: var(--ink); }
+.web-banner-btn { flex: 0 0 auto; white-space: nowrap; }
+.web-banner-close { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .web-banner { margin: 12px 12px 0; flex-wrap: wrap; }
+  .web-banner-btn { order: 3; }
+}
 
 /* Theme picker in Settings */
 .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
