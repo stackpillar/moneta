@@ -224,7 +224,7 @@ window.M = window.M || {};
     if (installed) return '';
     try { if (localStorage.getItem('moneta.webbanner.dismissed') === '1') return ''; } catch (e) {}
     const ua = navigator.userAgent || '';
-    const REL = 'https://github.com/stackpillar/moneta/releases/download/v2.0.9/';
+    const REL = 'https://github.com/stackpillar/moneta/releases/download/v2.0.10/';
     let label = 'Get the Moneta app';
     let url = 'https://stackpillar.github.io/moneta/download.html';
     if (/android/i.test(ua)) { label = 'Download for Android'; url = REL + 'Moneta-debug.apk'; }
