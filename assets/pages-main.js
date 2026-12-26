@@ -724,7 +724,7 @@ window.M = window.M || {};
       ${UI.pageHead({
         eyebrow: 'MONEY IN', title: 'Income',
         subtitle: 'Every payment you receive — daily, weekly, monthly or whenever it arrives.',
-        actions: `<button class="btn ghost" data-action="export-income">${I('download', 16)} CSV</button>
+        actions: `${UI.downloadMenu('income')}
           <button class="btn primary" data-action="add-income">${I('plus', 16)} Add income</button>`,
       })}
       <div class="kpi-grid four">
@@ -912,7 +912,7 @@ window.M = window.M || {};
       ${UI.pageHead({
         eyebrow: 'MONEY OUT', title: 'Spending',
         subtitle: 'Everything you spend or send out — the group fills itself from the category.',
-        actions: `<button class="btn ghost" data-action="export-spending">${I('download', 16)} CSV</button>
+        actions: `${UI.downloadMenu('spending')}
           <button class="btn primary" data-action="add-spending">${I('plus', 16)} Add spending</button>`,
       })}
       <div class="kpi-grid four">

@@ -182,7 +182,7 @@ window.M = window.M || {};
       ${UI.pageHead({
         eyebrow: 'COMMITMENTS', title: 'Loans',
         subtitle: 'Money you lent or borrowed — balances, due dates and repayments calculate themselves.',
-        actions: `<button class="btn ghost" data-action="export-loans">${I('download', 16)} CSV</button>
+        actions: `${UI.downloadMenu('loans')}
           <button class="btn primary" data-action="add-loan">${I('plus', 16)} Add loan</button>`,
       })}
       <div class="kpi-grid four">
@@ -445,7 +445,7 @@ window.M = window.M || {};
       ${UI.pageHead({
         eyebrow: 'WHAT YOU OWN', title: 'Assets',
         subtitle: 'Things you bought and still own — their value counts toward net worth.',
-        actions: `<button class="btn ghost" data-action="export-assets">${I('download', 16)} CSV</button>
+        actions: `${UI.downloadMenu('assets')}
           <button class="btn primary" data-action="add-asset">${I('plus', 16)} Log an asset</button>`,
       })}
       <div class="kpi-grid four">
