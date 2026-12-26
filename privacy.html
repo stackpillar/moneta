@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0C1928"><title>Privacy policy — Moneta</title><meta name="description" content="How Moneta handles your data: local-first storage, optional encrypted sync, no ads, no trackers, no selling data."><meta property="og:type" content="website"><meta property="og:title" content="Privacy policy — Moneta"><meta property="og:description" content="How Moneta handles your data: local-first storage, optional encrypted sync, no ads, no trackers, no selling data."><meta property="og:image" content="https://stackpillar.github.io/moneta/assets/icon-512.png"><meta name="twitter:card" content="summary"><link rel="canonical" href="https://stackpillar.github.io/moneta/privacy.html"><link rel="manifest" href="/moneta/manifest.json"><link rel="icon" type="image/png" href="assets/icon.png"><link rel="apple-touch-icon" href="assets/icon.png"><link rel="stylesheet" href="/moneta/_astro/about.CPaKCUrH.css"> <style>
+.legal-wrap{max-width:760px;margin:0 auto}
+.legal{font-size:15.5px;line-height:1.75;color:#32465A}
+.legal h3{font-size:19px;color:#0C1928;margin:36px 0 8px}
+.legal p{margin:0 0 14px}
+.legal ul{margin:0 0 16px;padding-left:20px}
+.legal li{margin-bottom:7px}
+.legal-meta{color:#61748A;font-size:13.5px;margin-top:10px}
+.rel-list{display:flex;flex-direction:column;gap:18px;max-width:820px;margin:0 auto;text-align:left}
+.rel{background:#fff;border:1px solid #E3EAF2;border-radius:16px;padding:26px 28px}
+.rel-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.rel-ver{font-size:22px;font-weight:800;color:#0C1928}
+.rel-latest{background:#0E9F9A;color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.04em}
+.rel-date{color:#61748A;font-size:13px}
+.rel ul{margin:0;padding-left:19px;color:#32465A;line-height:1.65;font-size:14.5px}
+.rel li{margin-bottom:6px}
+.rel-links{margin-top:14px;font-size:13.5px}
+</style></head> <body> <a class="skip" href="#main">Skip to content</a> <header class="nav"><div class="wrap nav-in"> <a class="brand" href="./"><img src="assets/logo.png" alt="Moneta logo"><span>Moneta<small>Personal finance</small></span></a> <nav class="links" aria-label="Primary"> <a href="features.html">Features</a> <a href="features.html#how">How it works</a> <a href="download.html">Download</a> <a href="about.html">About</a> </nav> <div class="nav-cta" style="margin-left:auto"> <a class="btn btn-p" href="download.html">Download app</a> </div> <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="mMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button> </div> <div class="wrap m-menu" id="mMenu" hidden> <a href="features.html">Features</a> <a href="features.html#how">How it works</a> <a href="download.html">Download</a> <a href="about.html">About</a> </div> </header> <main id="main"> <section class="block wrap"><div class="legal-wrap">
+  <div class="sec-head center"><span class="sec-label">Privacy policy</span><h2>Your money data is yours</h2>
+  <p class="legal-meta">Last updated 26 December 2026 · Applies to the Moneta apps (web, Windows, Linux, macOS, Android, iOS) and this website.</p></div>
+  <div class="legal">
+  <h3>1. The short version</h3>
+  <p>Moneta is local-first. Your ledger lives on your devices. Sync is optional, and when you enable it your data is encrypted on your device — with a key derived from your password — before it is uploaded. We cannot read it, there are no ads, no analytics trackers, and we never sell data.</p>
+  <h3>2. What Moneta stores, and where</h3>
+  <ul>
+    <li><strong>On your device:</strong> your entries, settings and preferences, stored locally by the app (browser storage on the web; app storage on desktop and phone).</li>
+    <li><strong>Optional encrypted sync:</strong> if you sign in and enable sync, an encrypted copy of your vault is stored with our sync provider (Supabase) so your devices — and a lost-device recovery — stay in agreement. The server stores ciphertext only; decryption happens on your device with your credentials.</li>
+    <li><strong>Backups you download:</strong> JSON backup files you export are written wherever you save them. They are your responsibility once downloaded.</li>
+  </ul>
+  <h3>3. What leaves your device, and when</h3>
+  <ul>
+    <li>Sync traffic to the sync provider, only when sync is on.</li>
+    <li>Update checks against the published release feed (GitHub Releases) and, on Android, the update manifest.</li>
+    <li>Exchange-rate lookups for currency conversion, when you use that feature. Only the currency pair is sent — never your amounts or entries.</li>
+    <li>This website is hosted on GitHub Pages, which logs standard request data (such as IP address and browser type) for security and delivery, as any web host does.</li>
+  </ul>
+  <h3>4. What we do not do</h3>
+  <ul>
+    <li>No advertising, no ad trackers, no data brokers.</li>
+    <li>No analytics or fingerprinting beyond what is listed above.</li>
+    <li>No access to your synced data in readable form — it is encrypted before upload.</li>
+  </ul>
+  <h3>5. Security</h3>
+  <p>Accounts are protected by passwords you choose; biometric unlock (where your device supports it) only unlocks the app locally. Nothing is transmitted unencrypted between the app and the sync provider beyond the secured connection itself. No system is perfectly secure, so keep your password unique, your devices locked, and your backups somewhere safe.</p>
+  <p>Found a security issue? Please report it privately via the <a href="https://github.com/stackpillar/moneta/issues">GitHub repository issues</a> — do not publish exploit details before we have had a chance to respond.</p>
+  <h3>6. Your choices</h3>
+  <ul>
+    <li>Use Moneta fully offline — sync is entirely optional.</li>
+    <li>Export a complete backup at any time (Settings → Data &amp; backup).</li>
+    <li>Delete your local data by clearing the app's data or uninstalling it; synced copies can be removed by signing out and deleting your vault from the app.</li>
+  </ul>
+  <h3>7. Changes to this policy</h3>
+  <p>If this policy changes materially, the new version will be posted on this page with a new “last updated” date. Continued use after that date means you accept the updated policy.</p>
+  </div>
+  <p class="legal-meta" style="text-align:center;margin-top:30px">See also: <a href="terms.html">Terms of use</a> · <a href="releases.html">Release notes</a></p>
+</div></section> </main> <footer><div class="wrap"> <div class="foot-grid"> <div><a class="brand" href="./"><img src="assets/logo.png" alt="Moneta logo"><span>Moneta<small>Personal finance</small></span></a> <p>Track income, spending, budgets and loans — private, offline-first, on every device.</p></div> <nav class="links" aria-label="Primary"> <a href="features.html">Features</a> <a href="index.html#examples">In action</a> <a href="features.html#how">How it works</a> <a href="download.html">Download</a> <a href="faq.html">FAQ</a> <a href="about.html">About</a> </nav><div><h4>Product</h4><ul><li><a href="app.html">Web app</a></li><li><a href="releases.html">Release notes</a></li></ul></div> <div><h4>Learn</h4><ul><li><a href="about.html">About Moneta</a></li><li><a href="about.html#started">Getting started</a></li><li><a href="faq.html">FAQ</a></li></ul></div> <div><h4>Get Moneta</h4><ul><li><a href="https://github.com/stackpillar/moneta/releases/download/v2.0.10/Moneta-win64-portable.zip">Windows</a></li><li><a href="https://github.com/stackpillar/moneta/releases/download/v2.0.10/Moneta-linux-x64.tar.gz">Linux</a></li><li><a href="https://github.com/stackpillar/moneta/releases/download/v2.0.10/Moneta-debug.apk">Android</a></li><li><a href="app.html">Web app</a></li></ul></div> </div> <div class="foot-base"><span>© <span id="yr"></span> Moneta contributors · Open source</span><span><a href="releases.html">Release notes</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · Your data stays yours.</span></div> </div></footer> <script type="module">document.getElementById("yr").textContent=new Date().getFullYear();document.querySelectorAll(".tab-btn").forEach(function(e){e.addEventListener("click",function(){document.querySelectorAll(".tab-btn").forEach(function(a){a.classList.remove("on"),a.setAttribute("aria-selected","false")}),e.classList.add("on"),e.setAttribute("aria-selected","true"),document.querySelectorAll(".tab-panel").forEach(function(a){a.classList.remove("on")});var t=e.getAttribute("data-tab"),c=document.getElementById(t);c&&c.classList.add("on")})});var r=document.getElementById("menuBtn"),n=document.getElementById("mMenu");r&&n&&(r.addEventListener("click",function(){var e=n.hidden;n.hidden=!e,r.setAttribute("aria-expanded",e?"true":"false")}),n.querySelectorAll("a").forEach(function(e){e.addEventListener("click",function(){n.hidden=!0,r.setAttribute("aria-expanded","false")})}));var s=location.pathname.split("/").pop()||"index.html";document.querySelectorAll("nav.links a, .m-menu a").forEach(function(e){var t=e.getAttribute("href");t===s&&e.classList.add("active")});if("IntersectionObserver"in window&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){var o=document.querySelectorAll(".feat,.dl,.step,.stat,.card,.start,details,.panel,.mock,.checks li");o.forEach(function(e){e.classList.add("reveal")});var d=new IntersectionObserver(function(e){e.forEach(function(t){t.isIntersecting&&(t.target.classList.add("in"),d.unobserve(t.target))})},{threshold:.1});o.forEach(function(e){d.observe(e)})}var i=window.matchMedia("(min-width: 981px)");function l(){document.querySelectorAll('a[href$="app.html"]').forEach(function(e){i.matches?(e.target="_blank",e.rel="noopener"):e.removeAttribute("target")})}l();i.addEventListener&&i.addEventListener("change",l);</script> </body> </html>

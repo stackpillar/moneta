@@ -1,0 +1,5 @@
+Contact: https://github.com/stackpillar/moneta/issues
+Expires: 2027-12-26
+Preferred-Languages: en
+Canonical: https://stackpillar.github.io/moneta/.well-known/security.txt
+Policy: https://stackpillar.github.io/moneta/privacy.html
