@@ -298,6 +298,43 @@ window.M = window.M || {};
       }
     });
 
+    // --- payroll ---
+    if (M.Payroll && M.Payroll.summary) {
+      M.Payroll.summary(s).rows.forEach((r) => {
+        if (!r.emp.active) return;
+        const days = r.days;
+        const who = name(r.emp.name, 'an employee');
+        if (days < 0) {
+          if (!cfg.rules.overdue) return;
+          push({
+            id: `payroll-overdue-${r.emp.id}-${r.due}`,
+            kind: 'urgent', icon: 'alert',
+            title: `${who} has not been paid`,
+            body: `${money(r.emp.amount)} was due ${U.fmtDate(r.due, 'short')} (${-days} day${-days === 1 ? '' : 's'} ago)`,
+            route: 'payroll', query: 'employee=' + encodeURIComponent(r.emp.id), action: 'Pay now',
+          });
+        } else if (days === 0) {
+          if (!cfg.rules.dueToday) return;
+          push({
+            id: `payroll-today-${r.emp.id}-${r.due}`,
+            kind: 'warn', icon: 'calendarDays',
+            title: `${who} is due to be paid today`,
+            body: `${money(r.emp.amount)} · ${M.Payroll.PERIODS[r.emp.period].label.toLowerCase()}`,
+            route: 'payroll', query: 'employee=' + encodeURIComponent(r.emp.id), action: 'Pay now',
+          });
+        } else if (days <= lead) {
+          if (!cfg.rules.dueSoon) return;
+          push({
+            id: `payroll-soon-${r.emp.id}-${r.due}`,
+            kind: 'info', icon: 'calendarDays',
+            title: `${who} is due in ${days} day${days === 1 ? '' : 's'}`,
+            body: `${money(r.emp.amount)} · due ${U.fmtDate(r.due, 'short')}`,
+            route: 'payroll', query: 'employee=' + encodeURIComponent(r.emp.id), action: 'Review payroll',
+          });
+        }
+      });
+    }
+
     // --- recurring entries ---
     if (cfg.rules.recurring && M.Recurring && M.Recurring.rules) {
       const month = U.currentMonthKey();
@@ -1021,6 +1058,36 @@ window.M = window.M || {};
             { kind: 'urgent', icon: 'alert', route: 'loans', query: 'loan=' + encodeURIComponent(l.id), action: 'Review loans' });
         }
       });
+
+      if (M.Payroll && M.Payroll.summary) {
+        const leadPay = Math.max(0, Number(cfg.leadDays) || 0);
+        M.Payroll.summary().rows.forEach((r) => {
+          if (!r.emp.active) return;
+          const who = name(r.emp.name, 'an employee');
+          const moneyTxt = U.fmtMoney(r.emp.amount);
+          if (cfg.rules.dueSoon && leadPay > 0 && r.days > 0) {
+            add(`payroll-soon-${r.emp.id}-${r.due}`,
+              `${who} is due in ${leadPay} day${leadPay === 1 ? '' : 's'}`,
+              `${moneyTxt} · due ${U.fmtDate(r.due, 'short')}`,
+              eightOn(U.addDaysISO(r.due, -leadPay)),
+              { kind: 'warn', icon: 'calendarDays', route: 'payroll', query: 'employee=' + encodeURIComponent(r.emp.id), action: 'Review payroll' });
+          }
+          if (cfg.rules.dueToday && r.days === 0) {
+            add(`payroll-today-${r.emp.id}-${r.due}`,
+              `${who} is due to be paid today`,
+              moneyTxt,
+              eightOn(r.due),
+              { kind: 'warn', icon: 'calendarDays', route: 'payroll', query: 'employee=' + encodeURIComponent(r.emp.id), action: 'Pay now' });
+          }
+          if (cfg.rules.overdue && r.days < 0) {
+            add(`payroll-overdue-${r.emp.id}-${r.due}`,
+              `${who} has not been paid`,
+              `${moneyTxt} · was due ${U.fmtDate(r.due, 'short')}`,
+              eightOn(U.addDaysISO(r.due, 1)),
+              { kind: 'urgent', icon: 'alert', route: 'payroll', query: 'employee=' + encodeURIComponent(r.emp.id), action: 'Pay now' });
+          }
+        });
+      }
 
       const recurringLead = Math.max(0, Number(cfg.leadDays) || 0);
       if (cfg.rules.recurring && recurringLead > 0 && M.Recurring && M.Recurring.rules) {

@@ -119,6 +119,29 @@ function normalize(raw) {
       spendingId: t.spendingId || null,
       currency: String(t.currency || s.config.currency || '').toUpperCase(),
     }));
+    /* Payroll: people paid on a schedule. Employees carry the amount and
+       period; payments record what was actually paid, and for which due
+       date. Kept entirely separate from the personal ledger — a wage paid
+       is not automatically a spending entry here (the employer may log it
+       in Spending too if they wish, as with any other money out). */
+    s.payroll = {
+      employees: (Array.isArray(s.payroll && s.payroll.employees) ? s.payroll.employees : []).map((t, i) => ({
+        id: t.id || uniqueId('e', i), name: String(t.name || '').trim(),
+        role: String(t.role || ''), amount: Number(t.amount) || 0,
+        period: ['weekly', 'biweekly', 'monthly'].includes(t.period) ? t.period : 'monthly',
+        firstDue: t.firstDue || U.todayISO(), account: String(t.account || ''),
+        notes: String(t.notes || ''), active: t.active !== false,
+        currency: String(t.currency || s.config.currency || '').toUpperCase(),
+      })).filter((t) => t.name),
+      payments: (Array.isArray(s.payroll && s.payroll.payments) ? s.payroll.payments : []).map((t, i) => ({
+        id: t.id || uniqueId('p', i), employeeId: t.employeeId || '',
+        employeeName: String(t.employeeName || ''), date: t.date || U.todayISO(),
+        amount: Number(t.amount) || 0, dueDate: t.dueDate || t.date || U.todayISO(),
+        account: String(t.account || ''), notes: String(t.notes || ''),
+        receipt: String(t.receipt || ''),
+        currency: String(t.currency || s.config.currency || '').toUpperCase(),
+      })),
+    };
     /* Projects are private sheets and never feed the personal ledger. */
   s.projects = (Array.isArray(s.projects) ? s.projects : []).map((p) => ({
       id: p.id || uniqueId('p', Math.random()),

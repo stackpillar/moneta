@@ -705,6 +705,7 @@ window.M = window.M || {};
           <div class="insight-copy">
             <strong>Strongest relationship.</strong> ${insight}
           </div>
+          <button class="btn ghost sm" data-action="export-correlation">${I('download', 14)} CSV</button>
         </div>
 
         <div class="card">

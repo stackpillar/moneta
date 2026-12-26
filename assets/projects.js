@@ -569,7 +569,7 @@ function list() { return S.get().projects || []; }
           if (d.destination === 'csv') {
             const rows = [['Date', column.name]];
             project.rows.forEach((row, i) => rows.push([dateIndex >= 0 ? row[dateIndex] : '', row[colIndex]]));
-            UI.exportCSV(`${slug(project.name)}-${slug(column.name)}.csv`, [], [], rows);
+            UI.exportRows(`${slug(project.name)}-${slug(column.name)}.csv`, rows);
             UI.closeModal();
             UI.toast('Column exported as CSV');
             return;
@@ -1340,15 +1340,6 @@ function bindImport(modal) {
     rows.push(project.columns.map((c) => (c.total ? totals(project)[c.name] : '')));
     UI.exportRows(`${slug(project.name)}.csv`, rows);
     UI.toast('CSV downloaded');
-  });
-
-  /* A column, straight to a file — no mapping step. */
-  UI.action('connect-apps-column', () => {
-    const project = current();
-    if (!project) return;
-    const rows = [['Date', 'Column', 'Value']];
-    project.rows.forEach((row, i) => rows.push([i + 1, '', '']));
-    UI.exportRows(`${slug(project.name)}-column.csv`, rows);
   });
 
   UI.action('project-export-xls', () => {
