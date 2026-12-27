@@ -560,7 +560,7 @@ function list() { return S.get().projects || []; }
       footer: `<button class="btn ghost" data-action="close-modal">Cancel</button>
         <button class="btn primary" data-action="connect-send">Send column</button>`,
       onMount(modal) {
-        modal.querySelector('[data-action="connect-send"]').addEventListener('click', () => {
+        modal.querySelector('[data-action="connect-send"]').addEventListener('click', async () => {
           const d = Object.fromEntries(new FormData(modal.querySelector('#connectForm')).entries());
           const colIndex = Number(d.column);
           const column = project.columns[colIndex];
@@ -569,7 +569,7 @@ function list() { return S.get().projects || []; }
           if (d.destination === 'csv') {
             const rows = [['Date', column.name]];
             project.rows.forEach((row, i) => rows.push([dateIndex >= 0 ? row[dateIndex] : '', row[colIndex]]));
-            UI.exportRows(`${slug(project.name)}-${slug(column.name)}.csv`, rows);
+            await UI.exportRows(`${slug(project.name)}-${slug(column.name)}.csv`, rows);
             UI.closeModal();
             UI.toast('Column exported as CSV');
             return;
@@ -1332,24 +1332,22 @@ function bindImport(modal) {
     });
   }
 
-  UI.action('project-export-csv', () => {
+  UI.action('project-export-csv', async () => {
     const project = current();
     if (!project) return;
     const rows = [project.columns.map((c) => c.name)];
     project.rows.forEach((row) => rows.push(row.map((v) => (v == null ? '' : v))));
     rows.push(project.columns.map((c) => (c.total ? totals(project)[c.name] : '')));
-    UI.exportRows(`${slug(project.name)}.csv`, rows);
-    UI.toast('CSV downloaded');
+    if (await UI.exportRows(`${slug(project.name)}.csv`, rows)) UI.toast('CSV downloaded');
   });
 
-  UI.action('project-export-xls', () => {
+  UI.action('project-export-xls', async () => {
     const project = current();
     if (!project) return;
     const rows = [project.columns.map((c) => c.name)];
     project.rows.forEach((row) => rows.push(row.map((v) => (v == null ? '' : v))));
     rows.push(project.columns.map((c) => (c.total ? totals(project)[c.name] : '')));
-    M.Excel.exportXLS(`${slug(project.name)}.xls`, 'Sheet1', rows);
-    UI.toast('Excel file downloaded');
+    if (await M.Excel.exportXLS(`${slug(project.name)}.xls`, 'Sheet1', rows)) UI.toast('Excel file downloaded');
   });
 
   function slug(name) {

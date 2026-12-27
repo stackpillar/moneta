@@ -113,14 +113,13 @@ window.M = window.M || {};
     UI.state.trendsGrain = 'day';
     UI.go('trends');
   });
-  UI.action('export-monthly', () => {
+  UI.action('export-monthly', async () => {
     const year = Number(UI.state.monthlyYear) || currentYear;
     const ys = S.yearlyStats(year);
     const groups = S.get().config.groups;
-    UI.exportCSV(`moneta-monthly-${year}.csv`,
+    if (await UI.exportCSV(`moneta-monthly-${year}.csv`,
       ['Month', 'Income', 'Spending', 'Net', 'Savings rate', ...groups, 'Loans net'],
-      ys.months.map((m) => [m.key, m.income, m.spending, m.net, m.savingsRate == null ? '' : m.savingsRate, ...groups.map((g) => m.groups[g] || 0), m.loansNet]));
-    UI.toast('Monthly CSV downloaded');
+      ys.months.map((m) => [m.key, m.income, m.spending, m.net, m.savingsRate == null ? '' : m.savingsRate, ...groups.map((g) => m.groups[g] || 0), m.loansNet]))) UI.toast('Monthly CSV downloaded');
   });
 
   /* =================================================================== daily */
@@ -188,13 +187,12 @@ window.M = window.M || {};
 
   UI.action('daily-prev', () => { UI.state.dailyMonth = U.monthKeyAdd(UI.state.dailyMonth, -1); UI.refresh(); });
   UI.action('daily-next', () => { UI.state.dailyMonth = U.monthKeyAdd(UI.state.dailyMonth, 1); UI.refresh(); });
-  UI.action('export-daily', () => {
+  UI.action('export-daily', async () => {
     const key = UI.state.dailyMonth || U.currentMonthKey();
     const d = S.dailyStats(key);
-    UI.exportCSV(`moneta-daily-${key}.csv`,
+    if (await UI.exportCSV(`moneta-daily-${key}.csv`,
       ['Date', 'Day', 'Income', 'Spending', 'Net', 'Running net'],
-      d.days.map((day) => [day.date, day.weekday, day.income, day.spending, day.net, day.runningNet]));
-    UI.toast('Daily CSV downloaded');
+      d.days.map((day) => [day.date, day.weekday, day.income, day.spending, day.net, day.runningNet]))) UI.toast('Daily CSV downloaded');
   });
 
   /* ================================================================== yearly */
@@ -296,11 +294,11 @@ window.M = window.M || {};
     };
   };
 
-  UI.action('export-yearly', () => {
+  UI.action('export-yearly', async () => {
     const years = [];
     for (let y = currentYear; y >= currentYear - 4; y--) years.push(y);
     const stats = years.map((y) => S.yearlyStats(y));
-    UI.exportCSV(`moneta-yearly-${currentYear}.csv`,
+    if (await UI.exportCSV(`moneta-yearly-${currentYear}.csv`,
       ['Metric', ...years.map(String)],
       [
         ['Income', ...stats.map((s) => s.income)],
@@ -309,8 +307,7 @@ window.M = window.M || {};
         ['Savings rate', ...stats.map((s) => s.savingsRate == null ? '' : s.savingsRate)],
         ['Net worth at year end', ...stats.map((s) => s.endWorth)],
         ['Entries', ...stats.map((s) => s.entries)],
-      ]);
-    UI.toast('Yearly CSV downloaded');
+      ])) UI.toast('Yearly CSV downloaded');
   });
 
   /* ================================================================= trends */
@@ -479,13 +476,12 @@ window.M = window.M || {};
     };
   };
 
-  UI.action('export-people', () => {
+  UI.action('export-people', async () => {
     const groups = S.peopleData();
     const rows = [];
     groups.forEach((g) => g.recipients.forEach((r) => rows.push([g.group, r.person, r.month, r.year, r.all, r.count, r.lastDate])));
-    UI.exportCSV(`moneta-people-${U.todayISO()}.csv`,
-      ['Group', 'Recipient', 'This month', 'This year', 'All time', 'Entries', 'Last paid'], rows);
-    UI.toast('People & Projects CSV downloaded');
+    if (await UI.exportCSV(`moneta-people-${U.todayISO()}.csv`,
+      ['Group', 'Recipient', 'This month', 'This year', 'All time', 'Entries', 'Last paid'], rows)) UI.toast('People & Projects CSV downloaded');
   });
 
   /* ==================================================================== plan */
@@ -618,13 +614,12 @@ window.M = window.M || {};
     UI.state.plan = Object.assign({}, UI.state.plan, { years });
     UI.refresh();
   });
-  UI.action('export-plan', () => {
+  UI.action('export-plan', async () => {
     const proj = S.projection(UI.state.plan);
     const years = Math.max(1, Math.min(20, Number(UI.state.plan.years) || 5));
-    UI.exportCSV(`moneta-${years}-year-plan-${U.todayISO()}.csv`,
+    if (await UI.exportCSV(`moneta-${years}-year-plan-${U.todayISO()}.csv`,
       ['Month', 'Status', 'Income', 'Spending', 'Net', 'Savings balance', 'Net worth'],
-      proj.months.map((m) => [m.key, m.status, m.income, m.spending, m.net, m.balance, m.netWorth]));
-    UI.toast(`${years}-Year Plan CSV downloaded`);
+      proj.months.map((m) => [m.key, m.status, m.income, m.spending, m.net, m.balance, m.netWorth]))) UI.toast(`${years}-Year Plan CSV downloaded`);
   });
 
   /* ================================================================= correlation heatmap */
@@ -739,7 +734,7 @@ window.M = window.M || {};
     return { html: c.html, head: c.head, after: c.after };
   };
 
-  UI.action('export-correlation', () => {
+  UI.action('export-correlation', async () => {
     const stats = S.get();
     const monthly = S.monthlySeries(12, U.currentMonthKey(), stats) || [];
     if (!monthly.length) return;
@@ -747,7 +742,7 @@ window.M = window.M || {};
     const metrics = ['income', 'spending', 'net', 'savingsRate', 'entries'];
     const labels = ['Income', 'Spending', 'Net', 'Savings Rate', 'Entries'];
 
-    UI.exportCSV('moneta-correlation-matrix.csv',
+    if (await UI.exportCSV('moneta-correlation-matrix.csv',
       ['Metric', ...labels],
       metrics.map((m, i) => {
         const row = [labels[i]];
@@ -762,8 +757,7 @@ window.M = window.M || {};
           }
         });
         return row;
-      }));
-    UI.toast('Correlation matrix downloaded');
+      }))) UI.toast('Correlation matrix downloaded');
   });
 
   /* ================================================================= trend strength */

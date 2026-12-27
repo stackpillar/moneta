@@ -322,12 +322,11 @@ window.M = window.M || {};
     });
   }
   UI.action('view-loan', (el) => openLoanHistory(el.dataset.id));
-  UI.action('export-loans', () => {
+  UI.action('export-loans', async () => {
     const rows = S.get().loans.slice().sort((a, b) => a.date.localeCompare(b.date));
-    UI.exportCSV(`moneta-loans-${U.todayISO()}.csv`,
+    if (await UI.exportCSV(`moneta-loans-${U.todayISO()}.csv`,
       ['Date', 'Person', 'Type', 'Amount', 'Fee', 'Repaid', 'Due date', 'From fund', 'Account', 'Notes', 'Receipt'],
-      rows.map((l) => [l.date, l.person, l.type, l.amount, l.fee, l.repaid, l.dueDate, l.fundedBy, l.account, l.notes, l.receipt]));
-    UI.toast('Loans CSV downloaded');
+      rows.map((l) => [l.date, l.person, l.type, l.amount, l.fee, l.repaid, l.dueDate, l.fundedBy, l.account, l.notes, l.receipt]))) UI.toast('Loans CSV downloaded');
   });
 
   /* ================================================================== assets */
@@ -487,14 +486,13 @@ window.M = window.M || {};
     };
   };
 
-  UI.action('export-assets', () => {
+  UI.action('export-assets', async () => {
     /* The register the page shows: standalone assets plus purchases flagged
        as assets in Spending, valued as the page values them. */
     const rows = S.assetsSummary().items.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    UI.exportCSV(`moneta-assets-${U.todayISO()}.csv`,
+    if (await UI.exportCSV(`moneta-assets-${U.todayISO()}.csv`,
       ['Date', 'Item', 'Category', 'Cost', 'Value', 'Status', 'Notes'],
-      rows.map((a) => [a.date, a.item, a.category, a.cost, a.value, a.status, a.notes]));
-    UI.toast('Assets CSV downloaded');
+      rows.map((a) => [a.date, a.item, a.category, a.cost, a.value, a.status, a.notes]))) UI.toast('Assets CSV downloaded');
   });
   UI.action('clear-asset-filters', () => {
     assetSearch = '';

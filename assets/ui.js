@@ -225,7 +225,7 @@ window.M = window.M || {};
     if (installed) return '';
     try { if (localStorage.getItem('moneta.webbanner.dismissed') === '1') return ''; } catch (e) {}
     const ua = navigator.userAgent || '';
-    const REL = 'https://github.com/stackpillar/moneta/releases/download/v2.0.11/';
+    const REL = 'https://github.com/stackpillar/moneta/releases/download/v2.0.12/';
     let label = 'Get the Moneta app';
     let url = 'https://stackpillar.github.io/moneta/download.html';
     if (/android/i.test(ua)) { label = 'Download for Android'; url = REL + 'Moneta-debug.apk'; }
@@ -964,8 +964,33 @@ window.M = window.M || {};
   }
 
   /* --------------------------------------------------------------- files */
-  function downloadFile(filename, content, mime) {
-    const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+  function mimeForName(name) {
+    const n = String(name || '').toLowerCase();
+    if (n.endsWith('.pdf')) return 'application/pdf';
+    if (n.endsWith('.xlsx')) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    if (n.endsWith('.csv')) return 'text/csv;charset=utf-8';
+    if (n.endsWith('.json')) return 'application/json';
+    if (n.endsWith('.xls')) return 'application/vnd.ms-excel';
+    return 'text/plain;charset=utf-8';
+  }
+  /* The only way files leave the app. On the phone the native bridge saves
+     first and confirms; the promise resolves true only once the file is
+     on disk, so callers can safely toast “downloaded” afterwards. On web
+     and desktop the classic blob anchor is used (and is instant). */
+  async function saveDownload(filename, content, mime) {
+    const type = mime || mimeForName(filename);
+    const native = M.NativeFiles && M.NativeFiles.isNative();
+    if (native) {
+      try {
+        const res = await M.NativeFiles.save(filename, content, type);
+        showSavedDownload(filename, res);
+        return true;
+      } catch (e) {
+        toast(`Could not save ${filename}: ${(e && e.message) || e}`, 'error');
+        return false;
+      }
+    }
+    const blob = content instanceof Blob ? content : new Blob([content], { type });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -974,6 +999,30 @@ window.M = window.M || {};
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  }
+  function downloadFile(filename, content, mime) {
+    return saveDownload(filename, content, mime);
+  }
+  function showSavedDownload(filename, res) {
+    openModal({
+      title: 'Downloaded',
+      sub: filename,
+      body: `<p class="form-note">Saved to <strong>${U.esc(res.label || res.path || 'this device')}</strong>${res.bytes ? ` · ${(res.bytes / 1024).toFixed(0)} KB` : ''}.</p>`,
+      footer: `<button class="btn ghost" data-action="close-modal">Close</button>
+        <button class="btn ghost" data-action="saved-share">Share</button>
+        <button class="btn primary" data-action="saved-open">Open</button>`,
+      onMount(modal) {
+        modal.querySelector('[data-action="saved-open"]').addEventListener('click', async () => {
+          try { await M.NativeFiles.open(res.path); }
+          catch (e) { toast(`Could not open the file: ${(e && e.message) || e}`, 'error'); }
+        });
+        modal.querySelector('[data-action="saved-share"]').addEventListener('click', async () => {
+          try { await M.NativeFiles.share(res.path, filename); }
+          catch (e) { toast(`Could not share the file: ${(e && e.message) || e}`, 'error'); }
+        });
+      },
+    });
   }
 
   function csvValue(v) {
@@ -983,16 +1032,16 @@ window.M = window.M || {};
 
   function exportCSV(filename, headers, rows) {
     const content = '\uFEFF' + [headers, ...rows].map((r) => r.map(csvValue).join(',')).join('\r\n');
-    downloadFile(filename, content, 'text/csv;charset=utf-8');
+    return downloadFile(filename, content, 'text/csv;charset=utf-8');
   }
 
   /* Exports a grid that already contains its own header row. */
   function exportRows(filename, rows) {
     const content = '\uFEFF' + rows.map((r) => r.map(csvValue).join(',')).join('\r\n');
-    downloadFile(filename, content, 'text/csv;charset=utf-8');
+    return downloadFile(filename, content, 'text/csv;charset=utf-8');
   }
 
-  function exportJSON() {
+  async function exportJSON() {
     const s = S.get();
     const payload = {
       app: 'Moneta', version: 1, exportedAt: new Date().toISOString(),
@@ -1000,12 +1049,14 @@ window.M = window.M || {};
       savings: s.savings, plan: s.plan, assets: s.assets || [], projects: s.projects || [],
       payroll: s.payroll || { employees: [], payments: [] },
     };
-    downloadFile(`moneta-backup-${U.todayISO()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+    const ok = await downloadFile(`moneta-backup-${U.todayISO()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+    if (!ok) return false;
     /* Remember when a backup last left the device: Settings shows it, and the
        reminder rule reads it. Best-effort - a private window has no storage. */
     try { localStorage.setItem('moneta.backup.last.v1', new Date().toISOString()); } catch (e) { /* private mode */ }
     toast('Backup downloaded');
     if (M.Aura) M.Aura.award('backup', 'Backup downloaded', 25);
+    return true;
   }
 
   function importJSON(file) {
@@ -1176,12 +1227,22 @@ window.M = window.M || {};
           break;
         }
         case 'add-entry': actions['add-entry'] ? actions['add-entry'](el, e) : null; break;
-        case 'print': window.print(); break;
+        case 'print': {
+          if (M.NativeFiles && M.NativeFiles.print) {
+            M.NativeFiles.print('Moneta report')
+              .then((native) => { if (!native) window.print(); })
+              .catch((e) => toast(`Printing failed: ${(e && e.message) || e}`, 'error'));
+          } else {
+            window.print();
+          }
+          break;
+        }
         case 'dl-menu': {
           const pop = el.closest('.dl-menu').querySelector('.dl-menu-pop');
           const willOpen = pop.hidden;
           closeDlMenus();
           pop.hidden = !willOpen;
+          if (willOpen) clampDlMenu(pop);
           el.setAttribute('aria-expanded', String(willOpen));
           break;
         }
@@ -1199,11 +1260,15 @@ window.M = window.M || {};
         case 'dl-xlsx': {
           closeDlMenus();
           if (M.XlsxWorkbook) {
-            try {
-              const n = M.XlsxWorkbook.download(`Moneta-${U.todayISO()}.xlsx`);
-              toast(`Excel workbook downloaded — ${n} sheets, with charts`);
-              if (M.Aura) M.Aura.award('report', 'Excel workbook exported', 15);
-            } catch (err) { toast(err.message || 'Could not build the workbook', 'error'); }
+            (async () => {
+              try {
+                const n = await M.XlsxWorkbook.download(`Moneta-${U.todayISO()}.xlsx`);
+                if (n) {
+                  toast(`Excel workbook downloaded — ${n} sheets, with charts`);
+                  if (M.Aura) M.Aura.award('report', 'Excel workbook exported', 15);
+                }
+              } catch (err) { toast(err.message || 'Could not build the workbook', 'error'); }
+            })();
           }
           break;
         }
@@ -1295,8 +1360,20 @@ window.M = window.M || {};
     </div>`;
   }
   function closeDlMenus() {
-    document.querySelectorAll('.dl-menu-pop:not([hidden])').forEach((pop) => { pop.hidden = true; });
+    document.querySelectorAll('.dl-menu-pop:not([hidden])').forEach((pop) => { pop.hidden = true; pop.style.transform = ''; });
     document.querySelectorAll('[data-action="dl-menu"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  }
+  /* Keep the popover fully on screen: anchored to its button by default,
+     shifted just enough (never off either edge) when the button sits near
+     a screen edge, which is exactly the phone case. */
+  function clampDlMenu(pop) {
+    pop.style.transform = '';
+    const r = pop.getBoundingClientRect();
+    const pad = 8;
+    let shift = 0;
+    if (r.left < pad) shift = pad - r.left;
+    else if (r.right > window.innerWidth - pad) shift = (window.innerWidth - pad) - r.right;
+    if (shift) pop.style.transform = `translateX(${Math.round(shift)}px)`;
   }
 
   M.UI = {

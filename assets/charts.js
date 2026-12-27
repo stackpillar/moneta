@@ -304,7 +304,7 @@ window.M = window.M || {};
     const d = smoothPath(pts);
     const area = d + ` L${pts[pts.length - 1].x},${height} L${pts[0].x},${height} Z`;
     const color = opts.color || P.teal;
-    return `<svg class="sparkline" viewBox="0 0 ${width} ${height}" aria-hidden="true">
+    return `<svg class="sparkline" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">
       <path d="${area}" fill="${color}" opacity=".10"/>
       <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
     </svg>`;

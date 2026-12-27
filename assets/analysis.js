@@ -88,6 +88,15 @@ window.M = window.M || {};
     return Array.from(map.values()).filter((r) => r && typeof r === 'object');
   }
 
+  /* One-line description of a row, for the analysis table and its export. */
+  function labelOf(p2, r) {
+    if (p2 === 'income') return r.source || '—';
+    if (p2 === 'spending') return `${r.category || '—'}${r.paidTo ? ' · ' + r.paidTo : ''}`;
+    if (p2 === 'loans') return `${r.person || '—'} · ${r.type || ''}`;
+    if (p2 === 'payroll') return r.employeeName || '—';
+    return `${r.item || '—'}${r.category ? ' · ' + r.category : ''}`;
+  }
+
   /* ------------------------------------------------------------ the rows */
   /* Added after a page renders, so no row renderer has to know about this. */
   function decorate(root) {
@@ -422,14 +431,6 @@ window.M = window.M || {};
         <td class="num">${U.fmtMoney(d.value)}</td>
         <td class="num">${U.pct(d.value / total)}</td>
       </tr>`).join('');
-    }
-
-    function labelOf(p2, r) {
-      const s2 = SOURCES[p2];
-      if (p2 === 'income') return r.source || '—';
-      if (p2 === 'spending') return `${r.category || '—'}${r.paidTo ? ' · ' + r.paidTo : ''}`;
-      if (p2 === 'loans') return `${r.person || '—'} · ${r.type || ''}`;
-      return `${r.item || '—'}${r.category ? ' · ' + r.category : ''}`;
     }
 
     modal.querySelectorAll('#analysisKinds [data-kind]').forEach((btn) => {

@@ -40,6 +40,7 @@ window.M = window.M || {};
   </Styles>
   ${buildSheet(rows)}
 </Workbook>`;
+    if (M.UI && M.UI.downloadFile) return M.UI.downloadFile(filename, xml, 'application/vnd.ms-excel');
     const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -49,6 +50,7 @@ window.M = window.M || {};
     link.click();
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return Promise.resolve(true);
   }
 
   M.Excel = { exportXLS };

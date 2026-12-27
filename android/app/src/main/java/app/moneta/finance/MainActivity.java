@@ -13,6 +13,9 @@ public class MainActivity extends BridgeActivity {
     registerPlugin(BadgePlugin.class);
     /* Turns the ledger open by fingerprint into a real, keystore-gated act. */
     registerPlugin(BiometricPlugin.class);
+    /* Saves exported files into the device Downloads folder and opens,
+       shares and prints them natively — WebView anchor downloads are void. */
+    registerPlugin(MonetaFilesPlugin.class);
     super.onCreate(savedInstanceState);
   }
 }

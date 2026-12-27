@@ -146,6 +146,16 @@ window.M = window.M || {};
         <td class="num">${money(l.avg)}</td>
       </tr>`;
 
+    /* A label only fits inside its segment when the segment is wide enough;
+       narrow slivers would clip (the bar hides its overflow). The amounts
+       are repeated in the note below whenever a label is suppressed. */
+    const keepPct = totalIn > 0 ? Math.max(0, Math.min(1, kept / totalIn)) * 100 : 0;
+    const keptLabel = keepPct >= 20 ? `<em>${money(kept)} retained</em>` : '';
+    const goneLabel = (100 - keepPct) >= 20 ? `<em>${money(totalOut)} spent</em>` : '';
+    const segNote = (!keptLabel || !goneLabel)
+      ? ` Retained <strong>${money(kept)}</strong> · spent <strong>${money(totalOut)}</strong>.`
+      : '';
+
     return {
       html: `
         ${UI.pageHead({
@@ -176,11 +186,11 @@ window.M = window.M || {};
           <div class="flow-bar">
             <span class="flow-seg in" style="width:100%"><em>${money(totalIn)} received</em></span>
           </div>
-          <div class="flow-bar out" style="--keep:${(totalIn > 0 ? Math.max(0, Math.min(1, kept / totalIn)) * 100 : 0).toFixed(1)}%">
-            <span class="flow-seg kept"><em>${money(kept)} retained</em></span>
-            <span class="flow-seg gone"><em>${money(totalOut)} spent</em></span>
+          <div class="flow-bar out" style="--keep:${keepPct.toFixed(1)}%">
+            <span class="flow-seg kept">${keptLabel}</span>
+            <span class="flow-seg gone">${goneLabel}</span>
           </div>
-          <p class="flow-scale-note">The upper bar shows total income. The lower bar separates the amount retained from the amount spent. A retention rate above 30% indicates a strong position.</p>
+          <p class="flow-scale-note">The upper bar shows total income. The lower bar separates the amount retained from the amount spent. A retention rate above 30% indicates a strong position.${segNote}</p>
         </div>
 
         <div class="kpi-grid four">
@@ -240,12 +250,11 @@ window.M = window.M || {};
   };
 
   UI.action('flow-month', () => { UI.state.trendsGrain = 'month'; UI.go('trends'); });
-  UI.action('export-flow', () => {
+  UI.action('export-flow', async () => {
     const s = S.get();
     const since = U.addDaysISO(U.todayISO(), -WINDOW_DAYS);
     const rows = s.spending.filter((t) => t.date >= since).map((t) => [t.date, t.amount, t.category || 'Uncategorised', t.paidTo || '']);
-    UI.exportCSV(`moneta-flow-${since}.csv`, ['Date', 'Amount', 'Category', 'Paid to'], rows);
-    UI.toast('Flow CSV downloaded');
+    if (await UI.exportCSV(`moneta-flow-${since}.csv`, ['Date', 'Amount', 'Category', 'Paid to'], rows)) UI.toast('Flow CSV downloaded');
   });
 
   /* A palette per group, so the bars read as a set rather than noise. */

@@ -171,6 +171,7 @@ window.M = window.M || {};
 
   function download(name) {
     const xml = toXML(build());
+    if (M.UI && M.UI.downloadFile) return M.UI.downloadFile(name, xml, 'application/vnd.ms-excel');
     const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

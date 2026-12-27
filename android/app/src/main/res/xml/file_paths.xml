@@ -4,4 +4,6 @@
     <cache-path name="my_cache_images" path="." />
     <!-- The downloaded update APK, so the installer can open it. -->
     <cache-path name="moneta_update" path="moneta-update/" />
+    <!-- Exported reports/spreadsheets saved into the Downloads folder. -->
+    <external-files-path name="moneta_downloads" path="Download/" />
 </paths>
