@@ -767,9 +767,11 @@ window.M = window.M || {};
    * @returns {string} Row HTML
    */
   function incomeRow(t) {
-    const origin = t.auto
-      ? PH.badge('from loan', 'purple', 'Written by a loan — edit the loan to change it')
-      : '';
+    const origin = t.payrollId
+      ? PH.badge('from payroll', 'teal', 'Written by a payroll payment — edit it on the Payroll page')
+      : t.auto
+        ? PH.badge('from loan', 'purple', 'Written by a loan — edit the loan to change it')
+        : '';
     const receipt = t.receipt ? `<button class="btn ghost sm receipt-badge" title="Receipt: ${U.esc(t.receipt)}">${I('receipt', 14)} ${U.shorten(t.receipt, 20)}</button>` : '';
     return `<tr data-entity-id="${U.esc(t.id)}">
       <td>${PH.dateCell(t.date)}</td>
@@ -930,7 +932,7 @@ window.M = window.M || {};
     });
   });
 
-  UI.action('export-income', () => {
+  UI.action('export-income', async () => {
     const s = S.get();
     const rows = s.income.slice().sort((a, b) => a.date.localeCompare(b.date));
     /* Expand split entries into individual rows, with Split marker */
@@ -944,10 +946,9 @@ window.M = window.M || {};
         expanded.push([t.date, t.source, t.account, t.amount, t.notes, t.receipt, '']);
       }
     });
-    UI.exportCSV(`moneta-income-${U.todayISO()}.csv`,
+    if (await UI.exportCSV(`moneta-income-${U.todayISO()}.csv`,
       ['Date', 'Source', 'Received into', 'Amount', 'Notes', 'Receipt', 'Split'],
-      expanded);
-    UI.toast('Income CSV downloaded');
+      expanded)) UI.toast('Income CSV downloaded');
   });
 
   UI.action('clear-income-filters', () => {
@@ -983,9 +984,11 @@ window.M = window.M || {};
     const state = S.assetState(t);
     const asset = state === 'Owned' ? PH.badge('Asset', 'teal')
       : state === 'Sold' ? PH.badge('Sold', 'gray') : '<span class="muted">—</span>';
-    const origin = t.auto
-      ? PH.badge('from loan', 'purple', 'Written by a loan — edit the loan to change it')
-      : '';
+    const origin = t.payrollId
+      ? PH.badge('from payroll', 'teal', 'Written by a payroll payment — edit it on the Payroll page')
+      : t.auto
+        ? PH.badge('from loan', 'purple', 'Written by a loan — edit the loan to change it')
+        : '';
     const receipt = t.receipt ? `<button class="btn ghost sm receipt-badge" title="Receipt: ${U.esc(t.receipt)}">${I('receipt', 14)} ${U.shorten(t.receipt, 20)}</button>` : '';
     return `<tr data-entity-id="${U.esc(t.id)}" data-category="${U.esc(t.category)}">
       <td>${PH.dateCell(t.date)}</td>
@@ -995,9 +998,11 @@ window.M = window.M || {};
       <td class="num amount-neg">−${money(t.amount)}</td>
       <td>${asset}</td>
       <td class="receipt-cell">${receipt}</td>
-      <td>${t.auto
-        ? `<span class="muted small" title="Written by a loan — edit the loan to change it">from loan</span>`
-        : PH.rowActions('spending', t.id, { duplicate: true })}</td>
+      <td>${t.payrollId
+        ? `<span class="muted small" title="Written by a payroll payment — edit it on the Payroll page">from payroll</span>`
+        : t.auto
+          ? `<span class="muted small" title="Written by a loan — edit the loan to change it">from loan</span>`
+          : PH.rowActions('spending', t.id, { duplicate: true })}</td>
     </tr>`;
   }
 
@@ -1099,7 +1104,7 @@ window.M = window.M || {};
     };
   };
 
-  UI.action('export-spending', () => {
+  UI.action('export-spending', async () => {
     const s = S.get();
     const rows = s.spending.slice().sort((a, b) => a.date.localeCompare(b.date));
     /* Expand split entries into individual rows, with Split marker */
@@ -1116,10 +1121,9 @@ window.M = window.M || {};
           t.assetFlag, t.assetValue == null ? '' : t.assetValue, t.notes, t.receipt, '']);
       }
     });
-    UI.exportCSV(`moneta-spending-${U.todayISO()}.csv`,
+    if (await UI.exportCSV(`moneta-spending-${U.todayISO()}.csv`,
       ['Date', 'Category', 'Group', 'Paid to / for', 'Paid from', 'Amount', 'Asset?', 'Value now', 'Notes', 'Receipt', 'Split'],
-      expanded);
-    UI.toast('Spending CSV downloaded');
+      expanded)) UI.toast('Spending CSV downloaded');
   });
 
   UI.action('clear-spending-filters', () => {

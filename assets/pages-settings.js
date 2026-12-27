@@ -1020,11 +1020,13 @@ window.M = window.M || {};
 
   UI.action('export-json', () => UI.exportJSON());
 
-  UI.action('export-workbook', () => {
+  UI.action('export-workbook', async () => {
     try {
-      const tabs = M.XlsxWorkbook.download(`Moneta-${U.todayISO()}.xlsx`);
-      UI.toast(`Excel workbook exported — ${tabs} sheets, with charts`);
-      if (M.Aura) M.Aura.award('report', 'Excel workbook exported', 15);
+      const tabs = await M.XlsxWorkbook.download(`Moneta-${U.todayISO()}.xlsx`);
+      if (tabs) {
+        UI.toast(`Excel workbook exported — ${tabs} sheets, with charts`);
+        if (M.Aura) M.Aura.award('report', 'Excel workbook exported', 15);
+      }
     } catch (error) {
       UI.toast(error.message || 'Could not build the workbook', 'error');
     }

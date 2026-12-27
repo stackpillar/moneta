@@ -91,7 +91,7 @@ function normalize(raw) {
         id: t.id || uniqueId('s', i), date: t.date || U.todayISO(), amount: Number(t.amount) || 0,
         category: t.category || '', paidTo: t.paidTo || '', account: t.account || '',
         notes: t.notes || '', assetFlag: t.assetFlag || '', assetValue: t.assetValue == null ? null : Number(t.assetValue),
-        auto: !!t.auto, loanId: t.loanId || '',
+        auto: !!t.auto, loanId: t.loanId || '', payrollId: t.payrollId || '',
         currency: String(t.currency || s.config.currency || '').toUpperCase(),
         /* Splits for multi-category spending entries */
         ...(hasSplits ? { splits: t.splits.map((s) => ({
@@ -125,23 +125,65 @@ function normalize(raw) {
        is not automatically a spending entry here (the employer may log it
        in Spending too if they wish, as with any other money out). */
     s.payroll = {
-      employees: (Array.isArray(s.payroll && s.payroll.employees) ? s.payroll.employees : []).map((t, i) => ({
-        id: t.id || uniqueId('e', i), name: String(t.name || '').trim(),
-        role: String(t.role || ''), amount: Number(t.amount) || 0,
-        period: ['weekly', 'biweekly', 'monthly'].includes(t.period) ? t.period : 'monthly',
-        firstDue: t.firstDue || U.todayISO(), account: String(t.account || ''),
-        notes: String(t.notes || ''), active: t.active !== false,
-        currency: String(t.currency || s.config.currency || '').toUpperCase(),
-      })).filter((t) => t.name),
+      employees: (Array.isArray(s.payroll && s.payroll.employees) ? s.payroll.employees : []).map((t, i) => {
+        const payType = ['daily', 'weekly', 'biweekly', 'monthly', 'casual'].includes(t.payType)
+          ? t.payType
+          : (['weekly', 'biweekly', 'monthly'].includes(t.period) ? t.period : 'monthly');
+        const rawAmount = (t.amount === '' || t.amount == null) ? null : Number(t.amount);
+        return {
+          id: t.id || uniqueId('e', i), name: String(t.name || '').trim(),
+          role: String(t.role || ''), phone: String(t.phone || ''),
+          /* null amount = the pay varies, so nothing is ever demanded up front. */
+          amount: (rawAmount == null || !isFinite(rawAmount) || rawAmount <= 0) ? null : rawAmount,
+          payType, period: payType,
+          firstDue: t.firstDue || U.todayISO(), account: String(t.account || ''),
+          notes: String(t.notes || ''), active: t.active !== false,
+          currency: String(t.currency || s.config.currency || '').toUpperCase(),
+        };
+      }).filter((t) => t.name),
       payments: (Array.isArray(s.payroll && s.payroll.payments) ? s.payroll.payments : []).map((t, i) => ({
         id: t.id || uniqueId('p', i), employeeId: t.employeeId || '',
         employeeName: String(t.employeeName || ''), date: t.date || U.todayISO(),
-        amount: Number(t.amount) || 0, dueDate: t.dueDate || t.date || U.todayISO(),
-        account: String(t.account || ''), notes: String(t.notes || ''),
-        receipt: String(t.receipt || ''),
+        amount: Number(t.amount) || 0, dueDate: t.dueDate || '',
+        /* Payments recorded before the payment sheet existed settled their
+           due date by construction; new rows choose explicitly. */
+        settlesDue: t.settlesDue === true || (t.settlesDue !== false && !!t.dueDate),
+        complete: !!t.complete,
+        periodCovered: String(t.periodCovered || ''),
+        method: String(t.method || t.account || ''),
+        account: String(t.account || t.method || ''), notes: String(t.notes || ''),
+        receipt: String(t.receipt || ''), expenseId: t.expenseId || '',
         currency: String(t.currency || s.config.currency || '').toUpperCase(),
       })),
+      attendance: (Array.isArray(s.payroll && s.payroll.attendance) ? s.payroll.attendance : []).map((t, i) => ({
+        id: t.id || uniqueId('a', i), employeeId: t.employeeId || '',
+        employeeName: String(t.employeeName || ''), date: t.date || U.todayISO(),
+        worked: t.worked === true,
+      })),
     };
+    /* Payments from before payroll expenses were linked get their single
+       Spending entry here, once. Idempotent: the payrollId tag is the proof. */
+    if (s.payroll.payments.length) {
+      if (!s.config.categories.some((c) => c.name === 'Salaries & wages')) {
+        s.config.categories.push({
+          name: 'Salaries & wages', group: (s.config.groups[0] || 'Other'), budget: 0, asset: false, rollover: false,
+        });
+      }
+      s.payroll.payments.forEach((p) => {
+        const existing = s.spending.find((t) => t.payrollId === p.id);
+        if (existing) { p.expenseId = existing.id; return; }
+        const entry = {
+          id: U.uid('s'), date: p.date, amount: Number(p.amount) || 0,
+          category: 'Salaries & wages', paidTo: p.employeeName || '',
+          account: p.method || p.account || '',
+          notes: p.notes ? `Payroll: ${p.notes}` : 'Payroll payment',
+          assetFlag: '', assetValue: null, auto: false, loanId: '', payrollId: p.id,
+          currency: p.currency || String(s.config.currency || '').toUpperCase(),
+        };
+        s.spending.push(entry);
+        p.expenseId = entry.id;
+      });
+    }
     /* Projects are private sheets and never feed the personal ledger. */
   s.projects = (Array.isArray(s.projects) ? s.projects : []).map((p) => ({
       id: p.id || uniqueId('p', Math.random()),

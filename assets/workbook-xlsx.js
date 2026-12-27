@@ -125,12 +125,27 @@ window.M = window.M || {};
       const sorted = M.Payroll.summary(s);
       out.push({
         name: 'Payroll', title: 'Moneta — Payroll',
-        subtitle: `${sorted.activeCount} active employee(s) · normalised cost ${U.fmtMoney(sorted.monthlyCost)}/month`,
+        subtitle: `${sorted.activeCount} active employee(s) · estimated cost ${U.fmtMoney(sorted.monthlyCostEstimate)}/month (fixed only)`,
         columns: [{ label: 'Employee', kind: 'text', width: 20 }, { label: 'Role', kind: 'text', width: 16 }, { label: 'Amount', kind: 'money', width: 14 },
           { label: 'Period', kind: 'text', width: 14 }, { label: 'Next due', kind: 'text', width: 13 }, { label: 'Status', kind: 'text', width: 12 }],
-        rows: sorted.rows.map((r) => [r.emp.name, r.emp.role || '', Number(r.emp.amount) || 0,
-          M.Payroll.PERIODS[r.emp.period].label, r.emp.active ? r.due : '—', r.emp.active ? r.status : 'Inactive']),
-        total: ['Monthly cost (normalised)', '', sorted.monthlyCost, '', '', ''],
+        rows: sorted.rows.map((r) => [r.emp.name, r.emp.role || '', r.fixed != null ? r.fixed : '', M.Payroll.TYPES[r.emp.payType].label,
+          r.emp.payType === 'daily' ? (r.paidToday > 0 ? 'Paid today' : 'Not yet')
+          : r.emp.payType === 'casual' ? (r.lastPayment ? 'Last ' + r.lastPayment.date : '—')
+          : (r.emp.active ? r.due : '—'), r.emp.active ? r.status : 'Inactive']),
+        total: ['Monthly cost estimate*', '', sorted.monthlyCostEstimate, '', '', ''],
+      });
+      out.push({
+        name: 'Payroll payments', title: 'Moneta — Payroll payments',
+        subtitle: `${s.payroll.payments.length} payment(s) recorded · each also appears once in Spending`,
+        columns: [{ label: 'Date paid', kind: 'text', width: 13 }, { label: 'Employee', kind: 'text', width: 20 }, { label: 'Role', kind: 'text', width: 16 },
+          { label: 'Pay type', kind: 'text', width: 14 }, { label: 'Period covered', kind: 'text', width: 18 }, { label: 'For due date', kind: 'text', width: 13 },
+          { label: 'Amount', kind: 'money', width: 14 }, { label: 'Method', kind: 'text', width: 12 }, { label: 'Note', kind: 'text', width: 22 }],
+        rows: s.payroll.payments.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map((p) => {
+          const e = (s.payroll.employees || []).find((x) => x.id === p.employeeId);
+          return [p.date || '', p.employeeName || '', e ? (e.role || '') : '', e ? M.Payroll.TYPES[e.payType].label : '',
+            p.periodCovered || '', p.settlesDue ? (p.dueDate || '') : '', Number(p.amount) || 0, p.method || p.account || '', p.notes || ''];
+        }),
+        total: ['Total paid out', '', '', '', '', '', U.sum(s.payroll.payments, (p) => p.amount), '', ''],
       });
     }
 
@@ -174,11 +189,11 @@ window.M = window.M || {};
     return out;
   }
 
-  function download(name) {
+  async function download(name) {
     const list = tabs();
     const filename = name || `Moneta-${U.todayISO()}.xlsx`;
-    M.Xlsx.save(filename, list);
-    return list.length;
+    const ok = await M.Xlsx.save(filename, list);
+    return ok === false ? 0 : list.length;
   }
 
   M.XlsxWorkbook = { tabs, download };

@@ -301,7 +301,7 @@ window.M = window.M || {};
     // --- payroll ---
     if (M.Payroll && M.Payroll.summary) {
       M.Payroll.summary(s).rows.forEach((r) => {
-        if (!r.emp.active) return;
+        if (!r.emp.active || r.days == null) return;
         const days = r.days;
         const who = name(r.emp.name, 'an employee');
         if (days < 0) {
@@ -310,7 +310,7 @@ window.M = window.M || {};
             id: `payroll-overdue-${r.emp.id}-${r.due}`,
             kind: 'urgent', icon: 'alert',
             title: `${who} has not been paid`,
-            body: `${money(r.emp.amount)} was due ${U.fmtDate(r.due, 'short')} (${-days} day${-days === 1 ? '' : 's'} ago)`,
+            body: `${money(r.balance != null ? r.balance : r.emp.amount)} outstanding · was due ${U.fmtDate(r.due, 'short')}`,
             route: 'payroll', query: 'employee=' + encodeURIComponent(r.emp.id), action: 'Pay now',
           });
         } else if (days === 0) {
@@ -1062,7 +1062,7 @@ window.M = window.M || {};
       if (M.Payroll && M.Payroll.summary) {
         const leadPay = Math.max(0, Number(cfg.leadDays) || 0);
         M.Payroll.summary().rows.forEach((r) => {
-          if (!r.emp.active) return;
+          if (!r.emp.active || r.days == null) return;
           const who = name(r.emp.name, 'an employee');
           const moneyTxt = U.fmtMoney(r.emp.amount);
           if (cfg.rules.dueSoon && leadPay > 0 && r.days > 0) {

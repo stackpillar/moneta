@@ -168,7 +168,7 @@ window.M = window.M || {};
       ['Owed to me (loans)', num(loans.owedToMe)],
       ['I owe (loans)', num(loans.iOwe)],
       ...(M.Payroll ? (() => { const ps = M.Payroll.summary(s); return ps.activeCount ? [
-        ['Payroll cost / month (normalised)', num(ps.monthlyCost)],
+        ['Payroll cost / month (estimate, fixed only)', num(ps.monthlyCostEstimate)],
         ['Payroll due now', num(ps.dueNowTotal)],
       ] : []; })() : []),
       ['Net worth', num(bd.total)],
@@ -296,47 +296,56 @@ window.M = window.M || {};
     }
     if (kind === 'payroll' && M.Payroll) {
       const sum = M.Payroll.summary(s);
-      P.unshift(`- Payroll detail: ${sum.activeCount} active employee(s) at a normalised ${num(sum.monthlyCost)} ${cur} per month. ${sum.dueNow.length ? `${sum.dueNow.length} payment(s) totalling ${num(sum.dueNowTotal)} ${cur} are due now${sum.overdue.length ? `, of which ${sum.overdue.length} overdue (${num(sum.overdueTotal)} ${cur}) — settling those reduces the risk of staff problems before it grows.` : '.'}` : 'Nobody is currently due.'} Paid this month so far: ${num(sum.paidThisMonth)} ${cur} across ${sum.paidThisMonthCount} payment(s).`);
+      P.unshift(`- Payroll detail: ${sum.activeCount} active employee(s) at an estimated ${num(sum.monthlyCostEstimate)} ${cur} per month (fixed scheduled amounts only). ${sum.dueNow.length ? `${sum.dueNow.length} payment(s) totalling ${num(sum.dueNowTotal)} ${cur} are due now${sum.overdue.length ? `, of which ${sum.overdue.length} overdue (${num(sum.overdueTotal)} ${cur}) — settling those reduces the risk of staff problems before it grows.` : '.'}` : 'Nobody is currently due.'} Paid this month so far: ${num(sum.paidThisMonth)} ${cur} across ${sum.paidThisMonthCount} payment(s).`);
     }
     return { heading, sub, paragraphs: P };
   }
 
   function payrollEmployeesSection() {
     const s = S.get();
-    const sum = (M.Payroll && M.Payroll.summary) ? M.Payroll.summary(s) : { rows: [], monthlyCost: 0, activeCount: 0 };
-    const rows = sum.rows.slice().sort((a, b) => String(a.due).localeCompare(String(b.due))).map((r) => [
-      r.emp.name || '', r.emp.role || '', num(r.emp.amount),
-      M.Payroll.PERIODS[r.emp.period].label, r.emp.active ? r.due : 'Paused',
+    const sum = (M.Payroll && M.Payroll.summary) ? M.Payroll.summary(s) : { rows: [], monthlyCostEstimate: 0, activeCount: 0 };
+    const rows = sum.rows.slice().sort((a, b) => String(a.due || '9999').localeCompare(String(b.due || '9999'))).map((r) => [
+      r.emp.name || '', r.emp.role || '',
+      r.fixed != null ? num(r.fixed) : 'Varies',
+      M.Payroll.TYPES[r.emp.payType].label,
+      r.emp.payType === 'daily' ? (r.paidToday > 0 ? `Paid today ${num(r.paidToday)}` : 'Not yet today')
+        : r.emp.payType === 'casual' ? (r.lastPayment ? `Last ${r.lastPayment.date}` : 'No schedule')
+        : (r.emp.active ? r.due : 'Paused'),
       r.emp.active ? r.status : 'Inactive',
       r.lastPayment ? `${num(r.lastPayment.amount)} on ${r.lastPayment.date}` : 'Not yet paid',
     ]);
     return {
       heading: 'Payroll — employees',
-      sub: `${sum.activeCount} active employee(s) · normalised cost ${num(sum.monthlyCost)} ${currencyCode()}/month · due now ${num(sum.dueNowTotal)} ${currencyCode()}`,
+      sub: `${sum.activeCount} active employee(s) · estimated monthly cost ${num(sum.monthlyCostEstimate)} ${currencyCode()} (fixed amounts only) · due now ${num(sum.dueNowTotal)} ${currencyCode()}`,
       columns: [
         { label: 'Employee', w: 110 }, { label: 'Role', w: 66 }, { label: 'Amount', w: 72, right: true },
-        { label: 'Period', w: 78 }, { label: 'Next due', w: 62 }, { label: 'Status', w: 58 }, { label: 'Last paid', w: 77 },
+        { label: 'Period', w: 78 }, { label: 'Next due', w: 72 }, { label: 'Status', w: 58 }, { label: 'Last paid', w: 67 },
       ],
       rows,
-      totalRow: ['Monthly cost (normalised)', '', num(sum.monthlyCost), '', '', '', ''],
+      totalRow: ['Monthly cost estimate*', '', num(sum.monthlyCostEstimate), '', '', '', ''],
     };
   }
 
-  function payrollPaymentsSection() {
+  function payrollPaymentsSection(opts) {
     const s = S.get();
+    const o = opts || {};
     const pr = (M.Payroll && M.Payroll.ensure) ? M.Payroll.ensure(s) : { payments: [] };
-    const rows = pr.payments.slice().sort(byDate).map((p) => [
-      p.date || '', p.employeeName || '', p.dueDate || '', num(p.amount), p.account || '', p.receipt || '',
+    const list = pr.payments.filter((p) => (!o.employeeId || p.employeeId === o.employeeId)
+      && (!o.from || p.date >= o.from) && (!o.to || p.date <= o.to));
+    const rows = list.slice().sort(byDate).map((p) => [
+      p.date || '', p.employeeName || '', p.periodCovered || '', p.settlesDue ? (p.dueDate || '') : '',
+      num(p.amount), p.method || p.account || '', p.receipt || '',
     ]);
+    const rangeNote = (o.from || o.to) ? ` · ${o.from || '…'} to ${o.to || '…'}` : '';
     return {
-      heading: 'Payroll — payments made',
-      sub: `${rows.length} payment(s) recorded · amounts in ${currencyCode()}`,
+      heading: o.employeeId ? 'Payments made' : 'Payroll — payments made',
+      sub: `${rows.length} payment(s) recorded${rangeNote} · amounts in ${currencyCode()} · each also appears once in Spending`,
       columns: [
-        { label: 'Date paid', w: 68 }, { label: 'Employee', w: 122 }, { label: 'For due date', w: 78 },
-        { label: 'Amount', w: 82, right: true }, { label: 'Paid from', w: 92 }, { label: 'Receipt', w: 81 },
+        { label: 'Date paid', w: 62 }, { label: 'Employee', w: 108 }, { label: 'Period covered', w: 86 },
+        { label: 'For due date', w: 70 }, { label: 'Amount', w: 74, right: true }, { label: 'Method', w: 62 }, { label: 'Receipt', w: 61 },
       ],
       rows,
-      totalRow: ['Total paid out', '', '', num(U.sum(pr.payments, (p) => p.amount)), '', ''],
+      totalRow: ['Total paid out', '', '', '', num(U.sum(list, (p) => p.amount)), '', ''],
     };
   }
 
@@ -626,7 +635,7 @@ window.M = window.M || {};
     return bytes;
   }
 
-  function download(kind) {
+  async function download(kind) {
     const s = S.get();
     if (!s) return;
     const builder = BUILDERS[kind];
@@ -639,15 +648,19 @@ window.M = window.M || {};
       }
       sections.push(assetsSection());
     }
-    else if (kind === 'payroll') sections = [analysisSection('payroll'), payrollEmployeesSection(), payrollPaymentsSection()];
+    else if (kind === 'payroll') {
+      const f = (M.UI && M.UI.state && M.UI.state.filters && M.UI.state.filters.payrollRange) || {};
+      sections = [analysisSection('payroll'), payrollEmployeesSection(), payrollPaymentsSection({ from: f.from, to: f.to })];
+    }
     else if (builder) sections = [analysisSection(kind), builder()];
     else return;
     const bytes = buildPdf(TITLES[kind] || 'Moneta report', sections);
     const stamp = U.todayISO();
     const name = kind === 'all' ? `moneta-report-${stamp}.pdf` : `moneta-${kind}-${stamp}.pdf`;
-    M.UI.downloadFile(name, bytes, 'application/pdf');
-    M.UI.toast('PDF report downloaded');
-    if (M.Aura) M.Aura.award('report', 'PDF report downloaded', 15);
+    if (await M.UI.downloadFile(name, bytes, 'application/pdf')) {
+      M.UI.toast('PDF report downloaded');
+      if (M.Aura) M.Aura.award('report', 'PDF report downloaded', 15);
+    }
   }
 
   M.PdfReport = { download, build: buildPdf, sections: (kind) => {
@@ -658,7 +671,23 @@ window.M = window.M || {};
       out.push(assetsSection());
       return out;
     }
-    if (kind === 'payroll') return [analysisSection('payroll'), payrollEmployeesSection(), payrollPaymentsSection()];
+    if (kind === 'payroll') return [analysisSection('payroll'), payrollEmployeesSection(), payrollPaymentsSection({})];
     return [analysisSection(kind), BUILDERS[kind]()];
   } };
+
+  /* One employee's payment sheet as a standalone PDF, optionally ranged. */
+  async function downloadEmployee(employeeId, from, to) {
+    const s = S.get();
+    if (!s || !M.Payroll) return;
+    const pr = M.Payroll.ensure(s);
+    const emp = pr.employees.find((e) => e.id === employeeId);
+    if (!emp) return;
+    const bytes = buildPdf(`${emp.name} — payroll`, [payrollPaymentsSection({ employeeId, from, to })]);
+    const slug = String(emp.name || 'employee').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'employee';
+    if (await M.UI.downloadFile(`moneta-payroll-${slug}-${U.todayISO()}.pdf`, bytes, 'application/pdf')) {
+      M.UI.toast(`PDF report for ${emp.name} downloaded`);
+      if (M.Aura) M.Aura.award('report', 'PDF report downloaded', 15);
+    }
+  }
+  M.PdfReport.downloadEmployee = downloadEmployee;
 })(window.M);
