@@ -935,6 +935,12 @@ html[data-dark] .tabbar { background: color-mix(in srgb, var(--surface) 94%, tra
   }
   .topbar-right::-webkit-scrollbar { display: none; }
   .topbar-right > * { flex: 0 0 auto; }
+  /* Phones keep the essentials in the top bar: bell, lock, hide-amounts,
+     search, sync and Add entry. Print (redundant with the PDF exports) and
+     the Moneta avatar (the sidebar's user card is right there) give their
+     space so nothing — especially the notification bell — scrolls away. */
+  .topbar-right [data-action="print"] { display: none; }
+  .topbar-right .avatar-btn { display: none; }
   .content { padding: 14px 12px 96px; }
   .page-head { flex-direction: column; align-items: flex-start; gap: 14px; }
   .head-actions { width: 100%; }
