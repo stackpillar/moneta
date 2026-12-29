@@ -40,7 +40,11 @@ window.M = window.M || {};
   function unlockReason() {
     const outcome = M.Biometric && M.Biometric.lastOutcome ? M.Biometric.lastOutcome() : null;
     const say = (text) => (M.I18n && M.I18n.say) ? M.I18n.say(text) : text;
-    if (outcome && outcome.reason && outcome.ok !== true) return say(outcome.reason + ' Sign in with your password.');
+    if (outcome && outcome.reason && outcome.ok !== true) {
+      const r = outcome.reason.replace(/^retryable:\s*/i, '');
+      const said = /cancel|use password|negative|back/i.test(r) ? 'Fingerprint was cancelled.' : r;
+      return say(said + ' Sign in with your password.');
+    }
     return say('That fingerprint did not match. Sign in with your password.');
   }
 
@@ -54,6 +58,49 @@ window.M = window.M || {};
   let freshAccount = false;
 
   /**
+   * The one biometric unlock attempt, shared by the automatic arrival
+   * prompt and the manual button. Both paths MUST end in the same place:
+   * verify, then openWithBiometric (session + workspace + home screen).
+   * They previously diverged — the arrival path added a guard on an
+   * `auth-active` class that nothing ever sets, so a successful automatic
+   * scan was silently dropped and only the manual button worked.
+   *
+   * Returns: true (signed in), false (failed — reason already shown), or
+   * 'retry' (the prompt was dismissed before it could be answered, e.g.
+   * the app was still coming to the front; the caller may ask once more).
+   * User cancellation is a plain false: never re-prompted automatically.
+   */
+  async function attemptBiometricUnlock(id, auto, allowRetry) {
+    if (!id || promptInFlight) return false;
+    promptInFlight = true;
+    const button = document.querySelector('[data-action="biometric-unlock"]');
+    if (button) button.disabled = true;
+    try {
+      const ok = await M.Biometric.verifyFor(id);
+      if (!ok) {
+        const outcome = M.Biometric.lastOutcome ? M.Biometric.lastOutcome() : null;
+        const reason = (outcome && outcome.reason) || '';
+        if (auto && allowRetry && outcome && outcome.step === 'prompt-failed' && /^retryable:/i.test(reason)) {
+          return 'retry';
+        }
+        showError('authError', unlockReason());
+        return false;
+      }
+      /* Already entering through the password path (or the auth screen is
+         gone): nothing more to do — that path owns the entry. */
+      if (!document.getElementById('authForm') || signingIn) return false;
+      await openWithBiometric(id, ok.vault);
+      return true;
+    } catch (error) {
+      showError('authError', M.I18n.say((error && error.message) || 'Fingerprint unlock failed.'));
+      return false;
+    } finally {
+      promptInFlight = false;
+      if (button && document.getElementById('authError')) button.disabled = false;
+    }
+  }
+
+  /**
    * Runs arrival biometric prompt
    * @param {string} id - Account ID
    * @returns {Promise<void>}
@@ -61,39 +108,33 @@ window.M = window.M || {};
   async function runArrivalPrompt(id, isRetry) {
     if (!id || promptInFlight || arrivalPrompted) return;
     arrivalPrompted = true;
-    /* The manual button path sets this too. Without it the arrival prompt and
-       a tap on the button could run two prompts at once, and the native side
-       (which holds a single pending call) would orphan the first one — the
-       prompt appears, nothing answers it, and only the second try works. */
-    promptInFlight = true;
-    const button = document.querySelector('[data-action="biometric-unlock"]');
-    if (button) button.disabled = true;
-    try {
-      const ok = await M.Biometric.verifyFor(id);
-      if (!ok) {
-        /* A prompt asked for in the first moments after launch can be
-           dismissed by Android before the activity is resumed — the reader
-           never even gets to touch the sensor. That is not a refusal, so ask
-           once more shortly after, when the app is properly in front. */
-        const outcome = M.Biometric.lastOutcome ? M.Biometric.lastOutcome() : null;
-        if (!isRetry && outcome && outcome.step === 'prompt-failed') {
-          setTimeout(() => { arrivalPrompted = false; runArrivalPrompt(id, true); }, 1200);
-          return;
-        }
-        showError('authError', unlockReason());
-        return;
-      }
-      const stillHere = document.getElementById('authForm')
-        && document.getElementById('app').classList.contains('auth-active');
-      if (!stillHere || signingIn) return;
-      await openWithBiometric(id, ok.vault);
-    } catch (error) {
-      showError('authError', M.I18n.say(error.message || 'Fingerprint unlock failed.'));
-    } finally {
-      promptInFlight = false;
-      const box = document.getElementById('authError');
-      if (button && box) button.disabled = false;
+    const result = await attemptBiometricUnlock(id, true, !isRetry);
+    if (result === 'retry' && !isRetry) {
+      /* Dismissed before it could be answered (app still coming to the
+         front). Ask once more shortly after, when truly in front. */
+      setTimeout(() => { arrivalPrompted = false; runArrivalPrompt(id, true); }, 1200);
     }
+  }
+
+  /* Waits for the conditions a prompt actually needs — native bridge up
+     and the auth screen painted. It deliberately does NOT wait for
+     document.visibilityState: in this WebView that flag reports 'hidden'
+     after an in-app logout (and on cold start before the first frame), so
+     gating on it silenced the auto prompt. The native plugin already
+     queues the prompt until the activity is resumed, which is the real
+     "is it in front yet" answer. */
+  function biometricReady(id) {
+    return new Promise((resolve) => {
+      const started = Date.now();
+      const check = () => {
+        const bridgeUp = !!(window.Capacitor || window.MonetaDesktop || (M.Biometric && M.Biometric.records && M.Biometric.recordFor(id)));
+        const painted = !!document.getElementById('authForm');
+        if (bridgeUp && painted) { resolve(true); return; }
+        if (Date.now() - started > 10000) { resolve(false); return; }
+        setTimeout(check, 120);
+      };
+      check();
+    });
   }
 
   /**
@@ -377,6 +418,8 @@ window.M = window.M || {};
    */
   function renderAuth(mode) {
     window.scrollTo(0, 0);
+    const appEl = document.getElementById('app');
+    if (appEl) appEl.classList.add('auth-active');
     deviceHasFingerprint = false;
     arrivalPrompted = false;
     const asking = M.Biometric && M.Biometric.bridgeReady
@@ -491,20 +534,13 @@ window.M = window.M || {};
       paintBiometric();
       const candidate = bioCandidate();
       if (candidate && !promptInFlight) {
-        /* A prompt raised while the app is still coming to the front (or from
-           a backgrounded WebView after the updater ran) is dismissed by
-           Android before it can be answered. Wait until the screen is
-           actually visible, then ask. */
-        const ask = () => { if (!promptInFlight) runArrivalPrompt(candidate); };
-        if (document.visibilityState === 'hidden') {
-          document.addEventListener('visibilitychange', function onVisible() {
-            if (document.visibilityState !== 'visible') return;
-            document.removeEventListener('visibilitychange', onVisible);
-            setTimeout(ask, 350);
-          }, { once: false });
-        } else {
-          setTimeout(ask, 350);
-        }
+        /* Wait for the real preconditions (bridge up, screen painted and
+           visible), then ask — never on a guessed clock delay. A prompt
+           raised before the activity is in front is dismissed by Android
+           before it can be answered. */
+        biometricReady(candidate).then((ready) => {
+          if (ready && !promptInFlight) runArrivalPrompt(candidate);
+        });
       }
     });
   }
@@ -620,24 +656,8 @@ window.M = window.M || {};
     const bioWrap = document.getElementById('authBiometric');
     const usernameInput = document.getElementById('authUsername');
     const runBiometricUnlock = async (id) => {
-      if (!id || promptInFlight) return null;
-      promptInFlight = true;
-      if (bioButton) bioButton.disabled = true;
-      try {
-        const ok = await M.Biometric.verifyFor(id);
-        if (!ok) {
-          showError('authError', unlockReason());
-          return null;
-        }
-        await openWithBiometric(id, ok.vault);
-        return id;
-      } catch (error) {
-        showError('authError', M.I18n.say(error.message || 'Fingerprint unlock failed.'));
-        return null;
-      } finally {
-        promptInFlight = false;
-        if (bioButton && document.getElementById('authError')) bioButton.disabled = false;
-      }
+      const result = await attemptBiometricUnlock(id, false);
+      return result === true ? id : null;
     };
     if (usernameInput) usernameInput.addEventListener('input', paintBiometric);
     if (bioButton) {
@@ -977,7 +997,16 @@ window.M = window.M || {};
    */
   async function signOut() {
     if (SYNC && SYNC.currentSession() && SYNC.isConfigured()) {
-      try { await SYNC.syncNow(); }
+      try {
+        /* Best-effort final sync, bounded: signing out must never wait on
+           the network. A slow connection would otherwise delay the login
+           screen (and its fingerprint prompt) by however long the sync
+           takes to time out. */
+        await Promise.race([
+          SYNC.syncNow(),
+          new Promise((resolve) => setTimeout(resolve, 6000)),
+        ]);
+      }
       catch (e) {
         console.warn('Could not sync before signing out', e);
         SYNC.signOutOfSession();
