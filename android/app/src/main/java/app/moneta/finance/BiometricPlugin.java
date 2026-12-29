@@ -198,7 +198,7 @@ public class BiometricPlugin extends Plugin {
           queuedShow = null;
           queuedCall = null;
           if (pending != null && pending.call == call) pending = null;
-          call.reject("The fingerprint prompt timed out before the app came to the front.");
+          call.reject("retryable:The fingerprint prompt timed out before the app came to the front.");
         }
       }, 30000);
       return;
@@ -210,7 +210,7 @@ public class BiometricPlugin extends Plugin {
     FragmentActivity activity = getActivity();
     if (activity == null) {
       if (pending != null && pending.call == call) pending = null;
-      call.reject("no activity to prompt on");
+      call.reject("retryable:no activity to prompt on");
       return;
     }
     /* BiometricPrompt must be created and shown on the main thread. Capacitor
