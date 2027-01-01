@@ -141,12 +141,22 @@ function list() { return S.get().projects || []; }
     if (column.type === 'list' && column.options) {
       return `<select ${attrs}>${column.options.map((o) => `<option${String(o) === String(value) ? ' selected' : ''}>${U.esc(o)}</option>`).join('')}</select>`;
     }
-    return `<input type="text" ${attrs} value="${U.esc(value)}" placeholder="—">`;
+    /* Text is a textarea: long notes wrap and grow instead of being cut off
+       on one scrolling line, and Enter submits the cell when alone. */
+    return `<textarea ${attrs} rows="1" placeholder="—">${U.esc(value)}</textarea>`;
   }
 
   /* --------------------------------------------------------------- the page */
+  function colWidth(project, colIndex) {
+    const w = ((project.widths || [])[colIndex]);
+    return (w && Number(w) >= 64 && Number(w) <= 720) ? Math.round(Number(w)) : null;
+  }
   function sheetView(project) {
     const totalsRow = totals(project);
+    const colGroup = `<colgroup><col class="sheet-col-num">${project.columns.map((c, i) => {
+      const w = colWidth(project, i);
+      return `<col data-col="${i}"${w ? ` style="width:${w}px"` : ''}>`;
+    }).join('')}<col class="sheet-col-act"></colgroup>`;
     return `${pageHead({
       eyebrow: 'PROJECT',
       title: `<button type="button" class="sheet-name-btn" data-action="project-rename" title="Rename this sheet">${U.esc(project.name)} ${I('edit', 16)}</button>`,
@@ -156,7 +166,7 @@ function list() { return S.get().projects || []; }
         <button class="btn ghost" data-action="project-columns">${I('settings', 16)} Columns</button>
         <button class="btn ghost" data-action="project-import">${I('upload', 16)} Import</button>
         <button class="btn ghost" data-action="project-export-csv">${I('download', 16)} CSV</button>
-        <button class="btn ghost" data-action="project-export-xls">${I('download', 16)} Excel</button>
+        <button class="btn ghost" data-action="project-export-xls">${I('download', 16)} Excel (.xlsx)</button>
         <button class="btn ghost" data-action="connect-apps">${I('server', 16)} Connect</button>
         <button class="btn primary" data-action="project-add-row">${I('plus', 16)} Add row</button>`,
     })}
@@ -164,20 +174,21 @@ function list() { return S.get().projects || []; }
       <div class="sheet-toolbar">
         <div class="sheet-stat"><span>Rows</span><strong>${project.rows.length}</strong></div>
         ${project.columns.filter((c) => c.total).map((c) => `<div class="sheet-stat"><span>${U.esc(c.name)}</span><strong>${money(totalsRow[c.name])}</strong></div>`).join('')}
-        <span class="sheet-hint">${I('sparkles', 13)} Type =SUM(B2:B9), =Sheet2.A1, or =IF(A1>0,B1,0) in any cell</span>
+        <span class="sheet-hint">${I('sparkles', 13)} Type =SUM(B2:B9) in any cell · drag a column edge to resize · Enter moves down, Tab across</span>
         <span class="toolbar-spacer"></span>
         <button class="btn ghost sm danger" data-action="project-delete">${I('trash', 14)} Delete sheet</button>
       </div>
       <div class="table-wrap sheet-wrap"><table class="data-table sheet-table">
+        ${colGroup}
         <thead><tr>
-          <th class="sheet-rownum">#</th>
-          ${project.columns.map((c) => `<th>${U.esc(c.name)}<span class="sheet-type">${c.type}</span></th>`).join('')}
+          <th class="sheet-rownum sticky-col">#</th>
+          ${project.columns.map((c, i) => `<th data-colhead="${i}">${U.esc(c.name)}<span class="sheet-type">${c.type}</span><span class="col-resize" data-col="${i}" title="Drag to resize column"></span></th>`).join('')}
           <th></th>
         </tr></thead>
         <tbody>
           ${project.rows.length ? project.rows.map((row, rowIndex) => `
             <tr>
-              <td class="sheet-rownum">${rowIndex + 1}</td>
+              <td class="sheet-rownum sticky-col">${rowIndex + 1}</td>
               ${project.columns.map((c, colIndex) => `<td>${cellInput(project, rowIndex, colIndex)}</td>`).join('')}
               <td><button class="icon-btn sm danger" data-action="project-delete-row" data-row="${rowIndex}" title="Delete row">${I('trash', 14)}</button></td>
             </tr>`).join('')
@@ -478,7 +489,23 @@ function list() { return S.get().projects || []; }
   function bindSheet() {
     const project = current();
     if (project) {
+      const allInputs = () => [...document.querySelectorAll('.sheet-input')];
+      const focusCell = (r, c) => {
+        const el = document.querySelector(`.sheet-input[data-row="${r}"][data-col="${c}"]`);
+        if (el) { el.focus(); if (el.select) el.select(); }
+        return !!el;
+      };
+      const autoGrow = (ta) => {
+        if (!ta || ta.tagName !== 'TEXTAREA') return;
+        const prev = ta.style.height;
+        ta.style.height = 'auto';
+        /* scrollHeight is 0 while hidden (collapsed section) — keep the
+           previous height then, and grow properly once visible. */
+        const h = ta.scrollHeight;
+        ta.style.height = h > 0 ? Math.min(220, Math.max(36, h)) + 'px' : (prev || '36px');
+      };
       document.querySelectorAll('.sheet-input').forEach((input) => {
+        autoGrow(input);
         const save = () => {
           const rowIndex = Number(input.dataset.row);
           const colIndex = Number(input.dataset.col);
@@ -505,6 +532,80 @@ function list() { return S.get().projects || []; }
         if (input.tagName !== 'SELECT') {
           input.addEventListener('blur', save);
         }
+        if (input.tagName === 'TEXTAREA') input.addEventListener('input', () => autoGrow(input));
+        /* Excel-style movement: Enter commits and moves down, arrows move
+           cell to cell (when the caret is at an edge), Ctrl+Enter fills
+           the cell above's content down. */
+        input.addEventListener('keydown', (e) => {
+          const r = Number(input.dataset.row), c = Number(input.dataset.col);
+          const lastCol = Math.max(0, project.columns.length - 1);
+          const lastRow = Math.max(0, project.rows.length - 1);
+          if (e.key === 'Enter' && e.ctrlKey) {
+            e.preventDefault();
+            save();
+            if (r > 0) {
+              const above = document.querySelector(`.sheet-input[data-row="${r - 1}"][data-col="${c}"]`);
+              if (above && above.value !== input.value) {
+                input.value = above.value;
+                autoGrow(input);
+                save();
+              }
+            }
+            return;
+          }
+          if (e.key === 'Enter' && input.tagName !== 'TEXTAREA') {
+            e.preventDefault(); save(); focusCell(Math.min(lastRow, r + 1), c); return;
+          }
+          if (e.key === 'Enter' && input.tagName === 'TEXTAREA' && !e.shiftKey) {
+            e.preventDefault(); save(); focusCell(Math.min(lastRow, r + 1), c); return;
+          }
+          if (e.key === 'Tab') {
+            e.preventDefault(); save();
+            const nr = e.shiftKey && c === 0 ? Math.max(0, r - 1) : e.shiftKey ? r : (c === lastCol ? Math.min(lastRow, r + 1) : r);
+            const nc = e.shiftKey ? (c === 0 ? lastCol : c - 1) : (c === lastCol ? 0 : c + 1);
+            focusCell(nr, nc);
+            return;
+          }
+          if (e.key.startsWith('Arrow')) {
+            const atStart = input.selectionStart === 0;
+            const atEnd = input.selectionStart === input.value.length;
+            if (e.key === 'ArrowDown') { e.preventDefault(); save(); focusCell(Math.min(lastRow, r + 1), c); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); save(); focusCell(Math.max(0, r - 1), c); }
+            else if (e.key === 'ArrowRight' && atEnd) { e.preventDefault(); save(); focusCell(r, Math.min(lastCol, c + 1)); }
+            else if (e.key === 'ArrowLeft' && atStart) { e.preventDefault(); save(); focusCell(r, Math.max(0, c - 1)); }
+          }
+        });
+      });
+      /* Column resizing by dragging the header edge; widths persist on the sheet. */
+      document.querySelectorAll('.col-resize').forEach((handle) => {
+        handle.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          const ci = Number(handle.dataset.col);
+          const th = handle.closest('th');
+          const startX = e.clientX;
+          const startW = th ? th.getBoundingClientRect().width : 160;
+          const move = (ev) => {
+            const w = Math.max(64, Math.min(720, startW + (ev.clientX - startX)));
+            const colgroup = document.querySelector(`.sheet-table col[data-col="${ci}"]`);
+            if (colgroup) colgroup.style.width = w + 'px';
+            handle.dataset.liveWidth = String(Math.round(w));
+          };
+          const up = () => {
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', up);
+            const w = Number(handle.dataset.liveWidth) || 0;
+            if (w) {
+              S.commit((st) => {
+                const target = st.projects.find((p) => p.id === project.id);
+                if (!target) return;
+                if (!Array.isArray(target.widths)) target.widths = [];
+                target.widths[ci] = w;
+              });
+            }
+          };
+          document.addEventListener('pointermove', move);
+          document.addEventListener('pointerup', up);
+        });
       });
     }
     document.querySelectorAll('.project-row').forEach((row) => row.addEventListener('click', () => {
@@ -1344,10 +1445,35 @@ function bindImport(modal) {
   UI.action('project-export-xls', async () => {
     const project = current();
     if (!project) return;
-    const rows = [project.columns.map((c) => c.name)];
-    project.rows.forEach((row) => rows.push(row.map((v) => (v == null ? '' : v))));
-    rows.push(project.columns.map((c) => (c.total ? totals(project)[c.name] : '')));
-    if (await M.Excel.exportXLS(`${slug(project.name)}.xls`, 'Sheet1', rows)) UI.toast('Excel file downloaded');
+    /* Real .xlsx through the shared writer: styled header band, currency
+       formats, frozen header, column widths carried over from the sheet,
+       and a totals row. Formulas export as their cached values. */
+    const totalsRow = totals(project);
+    const tabRows = project.rows.map((row) => project.columns.map((c, i) => {
+      const raw = row[i] == null ? '' : row[i];
+      if (M.Formula && M.Formula.isFormula(raw)) {
+        const v = computedValue(project, project.rows.indexOf(row), i, raw);
+        return v == null ? '' : v;
+      }
+      if (c.type === 'amount' || c.type === 'number') {
+        const n = Number(String(raw).replace(/[^0-9.\-]/g, ''));
+        return raw === '' ? '' : (isFinite(n) ? n : raw);
+      }
+      return raw;
+    }));
+    const tab = {
+      name: project.name.slice(0, 31) || 'Sheet',
+      title: project.name,
+      subtitle: project.notes || '',
+      columns: project.columns.map((c, i) => ({
+        label: c.name,
+        kind: (c.type === 'amount' || c.type === 'number') ? 'money' : 'text',
+        width: Math.max(10, Math.round(((project.widths || [])[i] || 150) / 7.2)),
+      })),
+      rows: tabRows,
+      total: project.columns.map((c) => (c.total ? (totalsRow[c.name] == null ? '' : totalsRow[c.name]) : '')),
+    };
+    if (await M.Xlsx.save(`${slug(project.name)}.xlsx`, [tab])) UI.toast('Excel workbook downloaded');
   });
 
   function slug(name) {

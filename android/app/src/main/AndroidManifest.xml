@@ -43,4 +43,7 @@
          it has downloaded itself, rather than the user fetching a new file. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Exact device alarms keep scheduled payment reminders on time
+         (allowWhileIdle is inexact without this on Android 12+). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 </manifest>

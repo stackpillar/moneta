@@ -14,12 +14,14 @@ window.M = window.M || {};
 
   /** @constant {string} KEY - LocalStorage key for lock settings */
   const KEY = 'moneta.lock.v1';
-  /** @constant {object} DEFAULTS - Off until the owner asks for it, but 5 min is the recommended default */
-  const DEFAULTS = { after: 5, onHide: false };
+  /** @constant {object} DEFAULTS - Sign out after 3 minutes idle by default */
+  const DEFAULTS = { after: 3, onHide: false };
   /** @constant {number} POLL_MS - How often idleness is checked */
-  const POLL_MS = 15000;
-  /** @constant {number} WARN_MS - How long before the lock the warning shows */
-  const WARN_MS = 60000;
+  const POLL_MS = 5000;
+  /** @constant {number} WARN_MS - How long before sign-out the warning shows */
+  const WARN_MS = 30000;
+  /** @constant {number} WARN_REPEAT_MS - Warning banner refresh cadence */
+  const WARN_REPEAT_MS = 1000;
 
   /** @type {number|null} Idle poll timer */
   let timer = null;
@@ -66,18 +68,40 @@ window.M = window.M || {};
   }
 
   /**
-   * Locks the screen once the idle window has passed
+   * Signs the user fully out (back to the login screen) once the idle
+   * window passes — the lock screen is just the visual halfway house;
+   * after the timeout the session itself ends. The password field stays
+   * as the primary path; fingerprint is offered where set up.
    */
   function check() {
     const after = Number(settings().after) || 0;
     if (!after || locked) { hideWarn(); return; }
     if (!M.Auth || !M.Auth.current()) { hideWarn(); return; }
     const remaining = after * 60000 - (Date.now() - lastActive);
-    if (remaining <= 0) { hideWarn(); lock(); return; }
-    /* The last minute gets a warning rather than a surprise: a stretch of
-       reading is not the same as a walk-away, and the countdown says so. */
+    if (remaining <= 0) {
+      hideWarn();
+      signOut();
+      return;
+    }
+    /* The last half-minute gets a warning rather than a surprise. */
     if (remaining <= WARN_MS) showWarn(Math.ceil(remaining / 1000));
     else hideWarn();
+  }
+
+  /** Fully signs out through the shared Auth path (session cleared). */
+  async function signOut() {
+    if (locked) return; /* already signing out via the lock screen */
+    locked = true;
+    hideWarn();
+    try {
+      if (M.Auth && M.Auth.signOut) await M.Auth.signOut();
+    } catch (e) {
+      /* signOut renders the login screen itself; a failure there still
+         leaves the session cleared by signOut's own teardown. */
+      console.warn('idle sign-out failed', e);
+    } finally {
+      locked = false;
+    }
   }
 
   /**
@@ -232,5 +256,5 @@ window.M = window.M || {};
    */
   function isLocked() { return locked; }
 
-  M.Lock = { init, lock, unlock, isLocked, settings, save, DEFAULTS };
+  M.Lock = { init, lock, unlock, isLocked, settings, save, signOut, DEFAULTS };
 })(window.M);

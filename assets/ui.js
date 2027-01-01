@@ -127,7 +127,12 @@ window.M = window.M || {};
   function kpi(opts) {
     const tone = opts.tone || 'teal';
     const hasSpark = !!(opts.spark && String(opts.spark).trim());
-    return `<article class="kpi-card tone-${tone}${opts.dark ? ' dark' : ''}${hasSpark ? ' has-spark' : ''}"${opts.target ? ` data-target="${U.esc(opts.target)}"` : ''}>
+    /* href makes the whole card a quiet in-page deep link (same language
+       as everywhere else: #/route?params). No nav-panel involvement. */
+    const tag = opts.href ? 'a' : 'article';
+    const extra = opts.href ? ` href="${U.esc(opts.href)}" title="${U.esc(opts.hrefTitle || opts.label || '')}"` : '';
+    const attrs = `${opts.target ? ` data-target="${U.esc(opts.target)}"` : ''}${extra}`;
+    return `<${tag} class="kpi-card tone-${tone}${opts.dark ? ' dark' : ''}${hasSpark ? ' has-spark' : ''}${opts.href ? ' kpi-link' : ''}"${attrs}>
       <div class="kpi-head">
         <span class="kpi-icon">${I(opts.icon || 'dot', 18)}</span>
         <span class="kpi-label">${opts.label}</span>
@@ -136,7 +141,7 @@ window.M = window.M || {};
       <div class="kpi-value">${opts.value}</div>
       <div class="kpi-foot">${opts.foot || ''}</div>
       ${hasSpark ? `<div class="kpi-spark">${opts.spark}</div>` : ''}
-    </article>`;
+    </${tag}>`;
   }
 
   function trend(delta, inverse, label) {
@@ -186,11 +191,18 @@ window.M = window.M || {};
   }
 
   function healthItem(label, value, status, tone, icon, target) {
-    return `<div class="health-item"${target ? ` data-target="${U.esc(target)}"` : ''}>
+    /* target may be a '#/route?params' deep link (item opens that view) or a
+       bare anchor name (scrolls to [data-target]) — either way every health
+       item is a doorway to the thing it describes. */
+    const link = target && String(target).startsWith('#/');
+    const cls = link ? 'health-item health-link' : 'health-item';
+    const attrs = target ? (link ? ` href="${U.esc(target)}"` : ` data-target="${U.esc(target)}"`) : '';
+    const tag = link ? 'a' : 'div';
+    return `<${tag} class="${cls}"${attrs}>
       <span class="health-icon tone-${tone || 'teal'}">${I(icon || 'shield', 16)}</span>
       <div class="health-copy"><span class="health-label">${label}</span><strong>${value}</strong></div>
       <span class="health-status tone-${tone || 'teal'}">${status}</span>
-    </div>`;
+    </${tag}>`;
   }
 
   function avatar(name, small) {
@@ -462,12 +474,14 @@ window.M = window.M || {};
          earn this: an ordinary navigation, or a category/target link, keeps
          the page exactly as the reader left it. */
       const filters = state.filters && state.filters[state.route];
-      if (filters && (state.route === 'income' || state.route === 'spending')) {
+      if (filters && (state.route === 'income' || state.route === 'spending' || state.route === 'payroll')) {
         highlightFilterRetry = true;
         try {
           Object.assign(filters, state.route === 'income'
             ? { q: '', source: 'all', month: 'all' }
-            : { q: '', category: 'all', group: 'all', month: 'all' });
+            : state.route === 'payroll'
+              ? {}
+              : { q: '', category: 'all', group: 'all', month: 'all' });
           render();
           el = revealTarget(selector);
         } finally {
@@ -506,7 +520,29 @@ window.M = window.M || {};
        because navigation uses render() while an edit uses refresh(). */
     if (M.Analysis && M.Analysis.decorate) M.Analysis.decorate(content);
     /* A deep link lands on its target; an ordinary navigation lands at the top. */
-    if (!highlightTarget(content)) window.scrollTo(0, 0);
+    const landed = highlightTarget(content);
+    if (!landed) window.scrollTo(0, 0);
+    /* ?open=1&row=<entry id> (or ?openLoan=<loan id>) finishes the journey
+       a deep link started: the row was located/flashed above (including
+       any filter-clearing redraw), now its editor opens — the same editor
+       the row's own Edit button opens, via the shared openEntry. */
+    const openId = state.query && (state.query.open === '1' ? (state.query.row || state.query.id) : (state.query.open && state.query.open !== '1' ? state.query.open : state.query.openLoan));
+    if (openId && M.PH && M.PH.openEntry) {
+      const kind = route === 'income' ? 'income' : route === 'spending' ? 'spending' : 'loan';
+      const entry = kind === 'income' ? (S.get().income || []).find((t) => t.id === openId)
+        : kind === 'spending' ? (S.get().spending || []).find((t) => t.id === openId) : null;
+      /* Loan/payroll-sourced entries are edited at their source, not here:
+         skip entirely rather than opening a blank Add form. */
+      const editable = !entry || !(entry.auto || entry.payrollId);
+      if (entry && editable) setTimeout(() => { try { M.PH.openEntry(kind, openId); } catch (e) { console.warn('deep-link open failed', e); } }, 60);
+    }
+    if (state.query && state.query.openLoan && M.Pages && route === 'loans') {
+      const loanId = state.query.openLoan;
+      setTimeout(() => {
+        const btn = document.querySelector(`[data-action="view-loan"][data-id="${cssEscape(loanId)}"]`);
+        if (btn) btn.click();
+      }, 120);
+    }
     updateChrome();
   }
 

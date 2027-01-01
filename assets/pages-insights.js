@@ -327,6 +327,13 @@ window.M = window.M || {};
   const TREND_LABELS = { month: 'Month', day: 'Day', year: 'Year' };
 
   M.Pages.trends = function () {
+    /* Deep links: ?view=month|day|year selects the grain, ?view=strength|
+       correlation the sub-view, ?month=YYYY-MM focuses that month. */
+    const q = UI.state.query || {};
+    if (q.view === 'strength' || q.view === 'correlation') UI.state.trendsSub = q.view;
+    else if (['month', 'day', 'year'].includes(q.view)) { UI.state.trendsGrain = q.view; UI.state.trendsSub = 'overview'; }
+    if (/^\d{4}-\d{2}$/.test(q.month || '')) UI.state.dailyMonth = q.month;
+    if (/^\d{4}$/.test(q.year || '')) { UI.state.yearlyYear = Number(q.year); UI.state.monthlyYear = Number(q.year); }
     const grain = UI.state.trendsGrain || 'month';
     const sub = UI.state.trendsSub || 'overview';
     const view = (TREND_VIEWS[grain] || TREND_VIEWS.month)();
@@ -416,10 +423,10 @@ window.M = window.M || {};
 
     const groupCards = groups.map((g, idx) => {
       const top = g.recipients.slice(0, 5).map((r) => ({ name: r.person, value: r.year, color: [C.P.purple, C.P.teal, C.P.orange, C.P.blue, C.P.green][idx % 5] }));
-      const rows = g.recipients.length ? g.recipients.map((r) => `<tr data-jump-route="loans" data-jump-query="q=${U.esc(encodeURIComponent(r.person))}" title="Show loans for ${U.esc(r.person)}">
-        <td><div class="cell-main">${U.esc(r.person)}</div><div class="cell-sub">${r.count} entr${r.count === 1 ? 'y' : 'ies'} · last ${U.fmtDate(r.lastDate, 'short')}</div></td>
-        <td class="num">${money(r.month)}</td>
-        <td class="num">${money(r.year)}</td>
+      const rows = g.recipients.length ? g.recipients.map((r) => `<tr>
+        <td><a href="#/loans?q=${U.esc(encodeURIComponent(r.person))}" title="Show loans for ${U.esc(r.person)}"><span class="cell-main">${U.esc(r.person)}</span></a><div class="cell-sub">${r.count} entr${r.count === 1 ? 'y' : 'ies'} · last ${U.fmtDate(r.lastDate, 'short')}</div></td>
+        <td class="num"><a href="#/income?q=${U.esc(encodeURIComponent(r.person))}" title="Income from ${U.esc(r.person)}">${money(r.month)}</a></td>
+        <td class="num"><a href="#/spending?q=${U.esc(encodeURIComponent(r.person))}" title="Spending for ${U.esc(r.person)}">${money(r.year)}</a></td>
         <td class="num muted">${money(r.all)}</td>
         <td class="num">${g.totalYear ? U.pct(r.year / g.totalYear, 0) : '—'}</td>
       </tr>`).join('') : `<tr><td colspan="5"><div class="empty-inline">No entries in this group yet.</div></td></tr>`;
@@ -491,8 +498,8 @@ window.M = window.M || {};
     const goal = Number(S.get().config.goal) || 0;
     const plan = proj.plan;
     const spanYears = Math.max(1, Math.min(20, Number(plan.years) || 5));
-    const monthlyRows = proj.months.map((m) => `<tr class="${m.status === 'Projected' ? 'projected-row' : ''}">
-      <td><div class="cell-main">${U.monthLabel(m.key, true)}</div><div class="cell-sub">${m.year}</div></td>
+    const monthlyRows = proj.months.map((m) => `<tr class="${m.status === 'Projected' ? 'projected-row' : ''}" data-entity-id="month-${U.esc(m.key)}">
+      <td><div class="cell-main">${m.status !== 'Projected' ? `<a href="#/trends?view=month&month=${U.esc(m.key)}" title="See ${U.esc(U.monthLabel(m.key))} in Trends">${U.monthLabel(m.key, true)}</a>` : U.monthLabel(m.key, true)}</div><div class="cell-sub">${m.year}</div></td>
       <td>${PH.status(m.status)}</td>
       <td class="num">${money(m.income)}</td>
       <td class="num">${money(m.spending)}</td>
@@ -502,7 +509,7 @@ window.M = window.M || {};
     </tr>`).join('');
 
     const yearlyRows = proj.yearly.map((y) => `<tr>
-      <td><strong>${y.year}</strong></td>
+      <td><strong>${y.actual ? `<a href="#/trends?view=year&year=${y.year}" title="See ${y.year} in Trends">${y.year}</a>` : y.year}</strong></td>
       <td class="num">${money(y.income)}</td>
       <td class="num">${money(y.spending)}</td>
       <td class="num ${y.net >= 0 ? 'amount-pos' : 'amount-neg'}">${y.net >= 0 ? '+' : ''}${money(y.net)}</td>
@@ -670,14 +677,15 @@ window.M = window.M || {};
       });
     });
 
+    const metricHref = (m) => (m === 'income' ? '#/income?month=current' : m === 'spending' ? '#/spending?month=current' : '#/trends?view=month');
     const rows = metrics.map((m, i) => {
       const cells = metrics.map((m2, j) => {
         const key = `${m}-vs-${m2}`;
         const corr = data[key];
         const val = corr !== null ? corr.toFixed(2) : '—';
-        return `<td class="${corrClass(corr === null ? 0 : corr)}" title="${labels[i]} vs ${labels[j]}: ${(corr * 100).toFixed(1)}%">${val}</td>`;
+        return `<td class="${corrClass(corr === null ? 0 : corr)}" title="${labels[i]} vs ${labels[j]}: ${(corr * 100).toFixed(1)}%"><a href="${metricHref(m)}" title="Open ${labels[i]}">${val}</a></td>`;
       }).join('');
-      return `<tr><th class="row-label">${labels[i]}</th>${cells}</tr>`;
+      return `<tr><th class="row-label"><a href="${metricHref(m)}" title="Open ${labels[i]}">${labels[i]}</a></th>${cells}</tr>`;
     }).join('');
 
     const head = {
@@ -707,7 +715,7 @@ window.M = window.M || {};
           <div class="chart-wrap corr-container">
             <table class="corr-table">
               <thead>
-                <tr><th class="corr-th-empty"></th>${metrics.map((m) => `<th class="corr-th">${labels[metrics.indexOf(m)]}</th>`).join('')}</tr>
+                <tr><th class="corr-th-empty"></th>${metrics.map((m) => `<th class="corr-th"><a href="${metricHref(m)}" title="Open ${labels[metrics.indexOf(m)]}">${labels[metrics.indexOf(m)]}</a></th>`).join('')}</tr>
               </thead>
               <tbody>${rows}</tbody>
             </table>

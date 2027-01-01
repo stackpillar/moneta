@@ -16,6 +16,8 @@ public class MainActivity extends BridgeActivity {
     /* Saves exported files into the device Downloads folder and opens,
        shares and prints them natively — WebView anchor downloads are void. */
     registerPlugin(MonetaFilesPlugin.class);
+    /* Exact-alarm permission check/request for scheduled payment alarms. */
+    registerPlugin(MonetaAlarmsPlugin.class);
     super.onCreate(savedInstanceState);
   }
 }

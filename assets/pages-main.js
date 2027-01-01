@@ -123,23 +123,34 @@ window.M = window.M || {};
     const goal = Number(d.goal) || 0;
     const saved = Number(d.goalSaved) || 0;
     const worth = d.netWorth;
+    const cfg = (S.get() || {}).config || {};
+    const purpose = String(cfg.goalPurpose || '').trim();
+    const gStart = String(cfg.goalStart || '');
+    const gEnd = String(cfg.goalEnd || '');
     const pct = goal > 0 ? U.clamp(saved / goal, 0, 1) : null;
     const left = goal > 0 ? Math.max(0, goal - saved) : 0;
     const quarters = pct == null ? [] : [0.25, 0.5, 0.75, 1].map((step) => ({
       step, hit: pct >= step, at: money(goal * step),
     }));
+    const dateLine = gEnd ? `By <strong>${U.fmtDate(gEnd, 'long')}</strong>${gStart ? ` · from ${U.fmtDate(gStart, 'short')}` : ''}` : '';
+    const monthsLeft = (gEnd && gEnd >= U.todayISO())
+      ? Math.max(1, Math.round((new Date(gEnd + 'T12:00:00') - new Date(U.todayISO() + 'T12:00:00')) / (30.44 * 86400000)))
+      : null;
+    const monthlyNeeded = monthsLeft && left > 0 ? left / monthsLeft : null;
     return UI.card({
       title: 'Your savings goal',
       sub: goal > 0 ? `Measured on money actually kept — not on what you own.` : 'Pick a target and the dashboard will track it for you.',
       actions: `<button class="btn ghost sm" data-action="edit-goal">${I('edit', 14)} ${goal > 0 ? 'Change goal' : 'Set a goal'}</button>`,
       body: goal > 0 ? `
         <div class="goal-card">
+          ${purpose ? `<p class="goal-purpose"><strong>${U.esc(purpose)}</strong></p>` : ''}
           <div class="goal-figures">
             <div><span>Target</span><strong>${money(goal)}</strong></div>
             <div><span>Saved so far</span><strong>${money(saved)}</strong></div>
             <div><span>Still to go</span><strong>${money(left)}</strong></div>
             <div><span>Progress</span><strong>${U.pct(pct, pct >= 0.999 ? 0 : 1)}</strong></div>
           </div>
+          ${dateLine ? `<p class="form-note">${dateLine}${monthlyNeeded ? ` · about <strong>${money(monthlyNeeded)}/month</strong> for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} left` : ''}.</p>` : ''}
           <div class="goal-track">
             <div class="goal-fill" style="width:${(pct * 100).toFixed(1)}%"></div>
             ${quarters.map((q) => `<span class="goal-mark${q.hit ? ' hit' : ''}" style="left:${q.step * 100}%" title="${U.pct(q.step, 0)} · ${q.at}"></span>`).join('')}
@@ -341,14 +352,14 @@ window.M = window.M || {};
       </div>`;
     };
 
-    const dueRows = d.dueSoon.length ? d.dueSoon.map((l) => `<tr data-jump-route="loans" data-jump-query="loan=${U.esc(encodeURIComponent(l.id))}">
+    const dueRows = d.dueSoon.length ? d.dueSoon.map((l) => `<tr data-jump-route="loans" data-jump-query="loan=${U.esc(encodeURIComponent(l.id))}&openLoan=${U.esc(encodeURIComponent(l.id))}" title="Open ${U.esc(l.person)}'s loan history">
       <td><div class="cell-main">${U.esc(l.person)}</div><div class="cell-sub">${U.esc(l.type)}</div></td>
       <td>${PH.status(l.status)}</td>
       <td class="num">${money(l.balance)}</td>
       <td class="num muted">${l.dueDate ? U.fmtDate(l.dueDate, 'short') : '—'}</td>
     </tr>`).join('') : `<tr><td colspan="4"><div class="empty-inline">No loans are due in the next 7 days.</div></td></tr>`;
 
-    const activity = d.recent.length ? d.recent.map((t) => `<div class="activity-row" data-jump-route="${U.esc(t.kind)}" data-jump-query="row=${U.esc(encodeURIComponent(t.id))}">
+    const activity = d.recent.length ? d.recent.map((t) => `<div class="activity-row" data-jump-route="${U.esc(t.kind)}" data-jump-query="row=${U.esc(encodeURIComponent(t.id))}&open=1" title="Open this entry">
       <span class="activity-icon ${t.kind}">${I(t.kind === 'income' ? 'income' : 'spending', 16)}</span>
       <div class="activity-copy"><strong>${U.esc(t.title)}</strong><span>${U.esc(t.subtitle)} · ${U.fmtDate(t.date, 'short')}</span></div>
       <span class="activity-amount ${t.kind}">${t.kind === 'income' ? '+' : '−'}${money(Math.abs(t.amount))}</span>
@@ -376,10 +387,12 @@ window.M = window.M || {};
         })}
         ${UI.kpi({
           label: 'Income · this month', value: money(d.current.income), icon: 'income', tone: 'green',
+          href: `#/income?month=${U.currentMonthKey()}`, hrefTitle: 'Show this month\u2019s income',
           foot: UI.trend(d.incomeDelta), spark: C.sparkline(d.monthly.slice(-6).map((m) => m.income), { color: C.P.green }),
         })}
         ${UI.kpi({
           label: 'Spending · this month', value: money(d.current.spending), icon: 'spending', tone: 'orange',
+          href: `#/spending?month=${U.currentMonthKey()}`, hrefTitle: 'Show this month\u2019s spending',
           foot: UI.trend(d.spendingDelta, true), spark: C.sparkline(d.monthly.slice(-6).map((m) => m.spending), { color: C.P.orange }),
         })}
         ${UI.kpi({
@@ -392,6 +405,7 @@ window.M = window.M || {};
         })}
         ${UI.kpi({
           label: 'Overdue loans', value: String(d.overdueCount), icon: 'alert', tone: 'red',
+          href: '#/loans?status=overdue', hrefTitle: 'Open overdue loans',
           foot: `<span class="kpi-sub">${money(d.loans.overdueToMe)} overdue to me</span>`,
         })}
       </div>
@@ -401,15 +415,15 @@ window.M = window.M || {};
       <div class="health-strip">
         ${UI.healthItem('Monthly essentials',
           h.essentialsCovered == null ? 'Not set' : h.essentialsCovered ? 'Covered' : 'Short by ' + money(h.essentials - d.current.income),
-          h.essentialsStatus, toneFor(h.essentialsStatus), 'shield', 'essentials')}
+          h.essentialsStatus, toneFor(h.essentialsStatus), 'shield', '#/settings?focus=essentials')}
         ${UI.healthItem('Days since last income',
           h.daysSinceIncome == null ? '—' : Math.max(0, h.daysSinceIncome) + ' days',
-          h.incomeStatus, toneFor(h.incomeStatus), 'income')}
+          h.incomeStatus, toneFor(h.incomeStatus), 'income', '#/income?sort=date-desc')}
         ${UI.healthItem('Spent since last income', money(h.spentSinceLastIncome),
-          h.lastIncome ? 'Since ' + U.fmtDate(h.lastIncome, 'short') : 'No income yet', 'gray', 'spending')}
+          h.lastIncome ? 'Since ' + U.fmtDate(h.lastIncome, 'short') : 'No income yet', 'gray', 'spending', '#/spending?month=current')}
         ${UI.healthItem('Entry date quality',
           h.dataQuality === 0 ? 'Clean' : h.dataQuality + ' issue' + (h.dataQuality === 1 ? '' : 's'),
-          h.qualityStatus, toneFor(h.qualityStatus), 'check')}
+          h.qualityStatus, toneFor(h.qualityStatus), 'check', h.firstIssueId ? `#/spending?row=${encodeURIComponent(h.firstIssueId)}` : '#/spending')}
       </div>
 
       <div class="dashboard-grid">
@@ -438,7 +452,7 @@ window.M = window.M || {};
           body: `<div class="worth-total" data-target="worth"><span>Total net worth</span><strong>${money(d.netWorth)}</strong></div>
             <div class="composition">
               ${compRow('Savings', d.bd.savings, C.P.teal, 'savings')}
-              ${compRow('Assets', d.bd.assets, C.P.purple, 'assets')}
+              <a class="comp-link" href="#/assets" title="Open Assets">${compRow('Assets', d.bd.assets, C.P.purple, 'assets')}</a>
               ${compRow('Owed to me', d.bd.owedToMe, C.P.green, 'loans')}
               ${compRow('I owe', d.bd.iOwe, C.P.red, 'alert')}
             </div>`,
@@ -455,7 +469,7 @@ window.M = window.M || {};
       ? s.spending.reduce((a, t) => (Number(t.amount) || 0) > (Number(a.amount) || 0) ? t : a, s.spending[0])
       : null;
     const recent15 = S.recentTransactions(15).map((t) => ({ ...t, balance: S.savingsBalance(t.date) }));
-    const activityRows = recent15.length ? recent15.map((t) => `<div class="activity-row" data-jump-route="${U.esc(t.kind)}" data-jump-query="row=${U.esc(encodeURIComponent(t.id))}">
+    const activityRows = recent15.length ? recent15.map((t) => `<div class="activity-row" data-jump-route="${U.esc(t.kind)}" data-jump-query="row=${U.esc(encodeURIComponent(t.id))}&open=1" title="Open this entry">
       <span class="activity-icon ${t.kind}">${I(t.kind === 'income' ? 'income' : 'spending', 16)}</span>
       <div class="activity-copy"><strong>${U.esc(t.title)}</strong><span>${U.esc(t.subtitle)} · ${U.fmtDate(t.date, 'short')}</span></div>
       <span class="activity-amount ${t.kind}">${t.kind === 'income' ? '+' : '−'}${money(Math.abs(t.amount))}</span>
@@ -517,8 +531,8 @@ window.M = window.M || {};
        the category limits themselves (this tab owns the budget board), and
        what-if savings scenarios computed from the reader's real rates. */
     const paceWatchRows = [
-      ...overBudgetList.map((b) => `<div class="pace-row"><span><strong>${U.esc(b.name)}</strong> is over its limit</span><span class="amount-neg">${money(b.spent - b.eff)} over</span></div>`),
-      ...paceOverList.map((b) => `<div class="pace-row"><span><strong>${U.esc(b.name)}</strong> is pacing over its ${money(b.eff)} limit</span><span>projected ${money(b.projected)}</span></div>`),
+      ...overBudgetList.map((b) => `<a class="pace-row pace-link" href="#/spending?category=${U.esc(encodeURIComponent(b.name))}&month=${U.currentMonthKey()}" title="Show ${U.esc(b.name)} spending"><span><strong>${U.esc(b.name)}</strong> is over its limit</span><span class="amount-neg">${money(b.spent - b.eff)} over</span></a>`),
+      ...paceOverList.map((b) => `<a class="pace-row pace-link" href="#/spending?category=${U.esc(encodeURIComponent(b.name))}&month=${U.currentMonthKey()}" title="Show ${U.esc(b.name)} spending"><span><strong>${U.esc(b.name)}</strong> is pacing over its ${money(b.eff)} limit</span><span>projected ${money(b.projected)}</span></a>`),
     ].join('');
     const budgetHtml = `
       <div class="kpi-grid three">
@@ -761,18 +775,35 @@ window.M = window.M || {};
     }), f.sort);
   }
 
+  function originBadge(t) {
+    if (t.payrollId) {
+      const s = S.get();
+      const pay = ((s.payroll && s.payroll.payments) || []).find((p) => p.id === t.payrollId);
+      const empId = pay ? pay.employeeId : '';
+      return empId
+        ? `<a class="badge badge-teal origin-link" href="#/payroll?employee=${U.esc(encodeURIComponent(empId))}&payment=${U.esc(encodeURIComponent(t.payrollId))}" title="Open this payment on the Payroll page">from payroll</a>`
+        : PH.badge('from payroll', 'teal', 'Written by a payroll payment — edit it on the Payroll page');
+    }
+    if (t.auto && t.loanId) {
+      return `<a class="badge badge-purple origin-link" href="#/loans?loan=${U.esc(encodeURIComponent(t.loanId))}&openLoan=${U.esc(encodeURIComponent(t.loanId))}" title="Open the loan this came from">from loan</a>`;
+    }
+    if (t.auto) return PH.badge('from loan', 'purple', 'Written by a loan — edit the loan to change it');
+    return '';
+  }
+  function receiptBadge(t, route) {
+    return t.receipt
+      ? `<a class="btn ghost sm receipt-badge" href="#/${route}?row=${U.esc(encodeURIComponent(t.id))}&open=1" title="Receipt: ${U.esc(t.receipt)} — open this entry">${I('receipt', 14)} ${U.shorten(t.receipt, 20)}</a>`
+      : '';
+  }
+
   /**
    * Creates income table row HTML
    * @param {object} t - Income entry
    * @returns {string} Row HTML
    */
   function incomeRow(t) {
-    const origin = t.payrollId
-      ? PH.badge('from payroll', 'teal', 'Written by a payroll payment — edit it on the Payroll page')
-      : t.auto
-        ? PH.badge('from loan', 'purple', 'Written by a loan — edit the loan to change it')
-        : '';
-    const receipt = t.receipt ? `<button class="btn ghost sm receipt-badge" title="Receipt: ${U.esc(t.receipt)}">${I('receipt', 14)} ${U.shorten(t.receipt, 20)}</button>` : '';
+    const origin = originBadge(t);
+    const receipt = receiptBadge(t, 'income');
     return `<tr data-entity-id="${U.esc(t.id)}">
       <td>${PH.dateCell(t.date)}</td>
       <td><div class="cell-main">${U.esc(t.source)} ${origin}</div><div class="cell-sub">${t.account ? U.esc(t.account) : 'No account set'}</div></td>
@@ -781,7 +812,9 @@ window.M = window.M || {};
       <td class="notes-cell" title="${U.esc(t.notes)}">${t.notes ? U.esc(t.notes) : '—'}</td>
       <td class="receipt-cell">${receipt}</td>
       <td>${t.auto
-        ? `<span class="muted small" title="Written by a loan — edit the loan to change it">from loan</span>`
+        ? (t.loanId
+          ? `<a class="muted small origin-link" href="#/loans?loan=${U.esc(encodeURIComponent(t.loanId))}&openLoan=${U.esc(encodeURIComponent(t.loanId))}" title="Open the loan this came from">from loan</a>`
+          : `<span class="muted small" title="Written by a loan — edit the loan to change it">from loan</span>`)
         : PH.rowActions('income', t.id, { duplicate: true })}</td>
     </tr>`;
   }
@@ -813,6 +846,7 @@ window.M = window.M || {};
         <span class="month-caret">${I('chevronDown', 14)}</span>
         <strong>${group.label}</strong>
         <span class="month-meta">${group.rows.length} ${group.rows.length === 1 ? 'entry' : 'entries'} · ${money(group.total)}</span>
+        <a class="month-trends-link" href="#/trends?view=month&month=${group.key}" title="See ${group.label} in Trends" onclick="event.stopPropagation()">${I('trendUp', 13)}</a>
       </button></td></tr>
       ${group.rows.map(renderRow).join('')}`;
   }
@@ -848,6 +882,19 @@ window.M = window.M || {};
    * Income page with search, filter, and sort
    * @returns {object} Page render result
    */
+  /* ------------------------------------------------------------------ *
+   * In-page deep links: every link below lives inside an existing card,
+   * row or strip — never in the nav panel. They all speak the same hash
+   * language the router already honours:
+   *   #/income?month=YYYY-MM|current&q=text        #/spending?month=..&category=..&group=..&q=..
+   *   #/loans?status=overdue|due|open|cleared&loan=id   #/assets?category=..
+   *   #/payroll?type=daily&employee=id&payment=id
+   *   #/settings?section=key&focus=id   #/dashboard?sub=overview|activity|budget|forecast
+   *   #/trends?view=month|day|year|strength|correlation|people|plan
+   *   any page: ?row=<entry id>&open=1 opens that entry's editor.
+   * monthOptions() only lists months that have entries, so an unknown
+   * month param simply leaves the filter untouched. */
+
   M.Pages.income = function () {
     const s = S.get();
     const all = s.income;
@@ -855,6 +902,10 @@ window.M = window.M || {};
     const year = U.currentMonthKey().slice(0, 4);
     const yearTotal = U.sum(all.filter((t) => t.date.slice(0, 4) === year), (t) => t.amount);
     const f = UI.state.filters.income;
+    { const dq = ((UI.state.query || {}).q || '').trim(); if (dq) f.q = dq; }
+    const deepMonth = UI.state.query && UI.state.query.month;
+    if (deepMonth === 'current' || /^\d{4}-\d{2}$/.test(deepMonth || '')) f.month = deepMonth === 'current' ? U.currentMonthKey() : deepMonth;
+    const thisMonthKey = U.currentMonthKey();
 
     const html = `
       ${UI.pageHead({
@@ -865,7 +916,7 @@ window.M = window.M || {};
       })}
       <div class="kpi-grid four">
         ${UI.kpi({ label: 'Total income', value: money(U.sum(all, (t) => t.amount)), icon: 'banknote', tone: 'navy', dark: true, foot: `<span class="kpi-sub">${all.length} entries logged</span>` })}
-        ${UI.kpi({ label: 'This month', value: money(cur.income), icon: 'income', tone: 'green', foot: `<span class="kpi-sub">${U.monthLabel(U.currentMonthKey())}</span>` })}
+        ${UI.kpi({ label: 'This month', value: money(cur.income), icon: 'income', tone: 'green', href: `#/income?month=${thisMonthKey}`, hrefTitle: `Show ${U.monthLabel(thisMonthKey)} income`, foot: `<span class="kpi-sub">${U.monthLabel(U.currentMonthKey())}</span>` })}
         ${UI.kpi({ label: 'This year', value: money(yearTotal), icon: 'yearly', tone: 'teal', foot: `<span class="kpi-sub">${year} to date</span>` })}
         ${UI.kpi({ label: 'Average entry', value: money(all.length ? U.sum(all, (t) => t.amount) / all.length : 0), icon: 'wallet', tone: 'purple', foot: `<span class="kpi-sub">Across all income</span>` })}
       </div>
@@ -903,7 +954,7 @@ window.M = window.M || {};
     };
   };
 
-  /* Setting a goal from the dashboard: one field, one save, everything follows. */
+  /* Setting a goal from the dashboard: one form, one save, everything follows. */
   UI.action('edit-goal', () => {
     const cfg = S.get().config;
     const goal = Number(cfg.goal) || 0;
@@ -912,17 +963,50 @@ window.M = window.M || {};
       sub: 'A single target, measured on savings — money kept after spending. Assets and loans count towards net worth instead.',
       size: 'modal-sm',
       body: `<form id="goalForm" class="settings-form">
+        <div class="field"><label>What is this for? <span class="opt">optional</span></label>
+          <input class="input" name="goalPurpose" value="${U.esc(cfg.goalPurpose || '')}" placeholder="e.g. Rent deposit, new motorbike, school fees"></div>
         <div class="field"><label>Target ${U.esc(cfg.currency || '')} amount</label>
           <input class="input" type="number" name="goal" min="0" step="1000" value="${goal > 0 ? goal : ''}" placeholder="e.g. 400000" required></div>
+        <div class="form-grid">
+          <div class="field"><label>Start date</label><input class="input" type="date" name="goalStart" value="${U.esc(cfg.goalStart || '')}"></div>
+          <div class="field"><label>End date (target date)</label><input class="input" type="date" name="goalEnd" value="${U.esc(cfg.goalEnd || '')}"></div>
+        </div>
+        <p class="form-note" id="goalMonthlyNote"></p>
         <p class="form-note">Your worth today is <strong>${U.fmtMoney(S.netWorthBreakdown().total)}</strong>.</p>
         <p class="form-error" id="goalError" hidden></p>
       </form>`,
       footer: `<button class="btn ghost" data-action="close-modal">Cancel</button>
         <button class="btn primary" data-action="save-goal">Save goal</button>`,
       onMount(modal) {
+        const amt = modal.querySelector('[name="goal"]');
+        const startEl = modal.querySelector('[name="goalStart"]');
+        const endEl = modal.querySelector('[name="goalEnd"]');
+        const note = modal.querySelector('#goalMonthlyNote');
+        const paintNote = () => {
+          const v = Number(amt.value) || 0;
+          const a = startEl.value, b = endEl.value;
+          if (!v || !a || !b || b <= a) { note.textContent = ''; return; }
+          const months = Math.max(1, Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / (30.44 * 86400000)));
+          note.innerHTML = `That is about <strong>${U.fmtMoney(v / months)}/month</strong> over ${months} month${months === 1 ? '' : 's'}.`;
+        };
+        [amt, startEl, endEl].forEach((el) => el.addEventListener('input', paintNote));
+        paintNote();
         modal.querySelector('[data-action="save-goal"]').addEventListener('click', () => {
           const value = Number(modal.querySelector('[name="goal"]').value) || 0;
-          S.commit((st) => { st.config.goal = value; });
+          const start = modal.querySelector('[name="goalStart"]').value || '';
+          const end = modal.querySelector('[name="goalEnd"]').value || '';
+          const err = modal.querySelector('#goalError');
+          if (end && start && end <= start) {
+            err.textContent = 'The end date must be after the start date.';
+            err.hidden = false;
+            return;
+          }
+          S.commit((st) => {
+            st.config.goal = value;
+            st.config.goalPurpose = String(modal.querySelector('[name="goalPurpose"]').value || '').trim();
+            st.config.goalStart = start;
+            st.config.goalEnd = end;
+          });
           UI.closeModal();
           UI.refresh();
           UI.toast(value > 0 ? `Goal set to ${U.fmtMoney(value)}` : 'Goal cleared');
@@ -984,12 +1068,8 @@ window.M = window.M || {};
     const state = S.assetState(t);
     const asset = state === 'Owned' ? PH.badge('Asset', 'teal')
       : state === 'Sold' ? PH.badge('Sold', 'gray') : '<span class="muted">—</span>';
-    const origin = t.payrollId
-      ? PH.badge('from payroll', 'teal', 'Written by a payroll payment — edit it on the Payroll page')
-      : t.auto
-        ? PH.badge('from loan', 'purple', 'Written by a loan — edit the loan to change it')
-        : '';
-    const receipt = t.receipt ? `<button class="btn ghost sm receipt-badge" title="Receipt: ${U.esc(t.receipt)}">${I('receipt', 14)} ${U.shorten(t.receipt, 20)}</button>` : '';
+    const origin = originBadge(t);
+    const receipt = receiptBadge(t, 'spending');
     return `<tr data-entity-id="${U.esc(t.id)}" data-category="${U.esc(t.category)}">
       <td>${PH.dateCell(t.date)}</td>
       <td><div class="cell-main">${U.esc(t.category)} ${origin}</div><div class="cell-sub">${U.esc(group)}</div></td>
@@ -999,9 +1079,11 @@ window.M = window.M || {};
       <td>${asset}</td>
       <td class="receipt-cell">${receipt}</td>
       <td>${t.payrollId
-        ? `<span class="muted small" title="Written by a payroll payment — edit it on the Payroll page">from payroll</span>`
+        ? `<a class="muted small origin-link" href="#/payroll?employee=${U.esc(encodeURIComponent(((S.get().payroll || {}).payments || []).find((p) => p.id === t.payrollId)?.employeeId || ''))}&payment=${U.esc(encodeURIComponent(t.payrollId))}" title="Open this payment on the Payroll page">from payroll</a>`
         : t.auto
-          ? `<span class="muted small" title="Written by a loan — edit the loan to change it">from loan</span>`
+          ? (t.loanId
+            ? `<a class="muted small origin-link" href="#/loans?loan=${U.esc(encodeURIComponent(t.loanId))}&openLoan=${U.esc(encodeURIComponent(t.loanId))}" title="Open the loan this came from">from loan</a>`
+            : `<span class="muted small" title="Written by a loan — edit the loan to change it">from loan</span>`)
           : PH.rowActions('spending', t.id, { duplicate: true })}</td>
     </tr>`;
   }
@@ -1046,6 +1128,10 @@ window.M = window.M || {};
     const f = UI.state.filters.spending;
     const deepCategory = ((UI.state.query || {}).category) || '';
     if (deepCategory && (s.config.categories || []).some((c) => c.name === deepCategory)) f.category = deepCategory;
+    { const dq = ((UI.state.query || {}).q || '').trim(); if (dq) f.q = dq; }
+    const deepMonth = UI.state.query && UI.state.query.month;
+    if (deepMonth === 'current' || /^\d{4}-\d{2}$/.test(deepMonth || '')) f.month = deepMonth === 'current' ? U.currentMonthKey() : deepMonth;
+    const thisMonthKey = U.currentMonthKey();
 
     const html = `
       ${UI.pageHead({
@@ -1056,7 +1142,7 @@ window.M = window.M || {};
       })}
       <div class="kpi-grid four">
         ${UI.kpi({ label: 'Total spent', value: money(U.sum(all, (t) => t.amount)), icon: 'spending', tone: 'navy', dark: true, foot: `<span class="kpi-sub">${all.length} entries logged</span>` })}
-        ${UI.kpi({ label: 'This month', value: money(cur.spending), icon: 'calendarDays', tone: 'orange', foot: `<span class="kpi-sub">${U.monthLabel(U.currentMonthKey())}</span>` })}
+        ${UI.kpi({ label: 'This month', value: money(cur.spending), icon: 'calendarDays', tone: 'orange', href: `#/spending?month=${thisMonthKey}`, hrefTitle: `Show ${U.monthLabel(thisMonthKey)} spending`, foot: `<span class="kpi-sub">${U.monthLabel(U.currentMonthKey())}</span>` })}
         ${UI.kpi({ label: 'This year', value: money(yearTotal), icon: 'yearly', tone: 'teal', foot: `<span class="kpi-sub">${year} to date</span>` })}
         ${UI.kpi({ label: 'Average entry', value: money(all.length ? U.sum(all, (t) => t.amount) / all.length : 0), icon: 'wallet', tone: 'purple', foot: `<span class="kpi-sub">Across all spending</span>` })}
       </div>
@@ -1209,10 +1295,10 @@ window.M = window.M || {};
 
     const rowHtml = (m) => {
       const bal = S.savingsBalance(U.monthEnd(m.key));
-      return `<tr>
-        <td><div class="cell-main">${U.monthLabel(m.key, true)}</div><div class="cell-sub">${m.key.slice(0, 4)}</div></td>
-        <td class="num amount-pos">${money(m.income)}</td>
-        <td class="num amount-neg">${money(m.spending)}</td>
+      return `<tr data-entity-id="month-${U.esc(m.key)}">
+        <td><div class="cell-main"><a href="#/trends?view=month&month=${U.esc(m.key)}" title="See ${U.esc(U.monthLabel(m.key))} in Trends">${U.monthLabel(m.key, true)}</a></div><div class="cell-sub">${m.key.slice(0, 4)}</div></td>
+        <td class="num amount-pos"><a href="#/income?month=${U.esc(m.key)}" title="Show ${U.esc(U.monthLabel(m.key))} income">${money(m.income)}</a></td>
+        <td class="num amount-neg"><a href="#/spending?month=${U.esc(m.key)}" title="Show ${U.esc(U.monthLabel(m.key))} spending">${money(m.spending)}</a></td>
         <td class="num ${m.loansNet >= 0 ? 'amount-pos' : 'amount-neg'}">${m.loansNet ? (m.loansNet > 0 ? '+' : '') + money(m.loansNet) : '—'}</td>
         <td class="num ${m.cashNet >= 0 ? 'amount-pos' : 'amount-neg'}">${m.cashNet >= 0 ? '+' : ''}${money(m.cashNet)}</td>
         <td class="num"><strong>${money(bal)}</strong></td>
@@ -1236,11 +1322,12 @@ window.M = window.M || {};
             <span class="hero-tag">${I('trendUp', 14)} ${current.cashNet >= 0 ? '+' : ''}${money(current.cashNet)} this month</span>
             <span class="hero-tag ghost">Opening ${money(opening)} · ${U.fmtDate(s.savings.openingDate, 'short')}</span>
             <span class="hero-tag ghost">${I('target', 14)} ${monthsToGoal == null ? 'Goal pace not set yet' : 'About ' + monthsToGoal + ' month' + (monthsToGoal === 1 ? '' : 's') + ' to your goal at this pace'}</span>
+            <a class="hero-tag ghost" href="#/settings?focus=goal" title="Set or change your savings goal">${I('edit', 13)} Set goal</a>
           </div>
         </div>
         <div class="hero-side">
           <div class="hero-stat"><span>Net worth</span><strong>${money(bd.total)}</strong></div>
-          <div class="hero-stat"><span>Goal progress</span><strong>${h.goalProgress == null ? '—' : U.pct(h.goalProgress)}</strong>${UI.progress(h.goalProgress || 0, 'light')}</div>
+          <div class="hero-stat"><span>Goal progress</span><strong>${h.goalProgress == null ? '—' : U.pct(h.goalProgress)}</strong>${UI.progress(h.goalProgress || 0, 'light')}${String(s.config.goalPurpose || '').trim() ? `<small>${U.esc(String(s.config.goalPurpose).trim())}</small>` : ''}${String(s.config.goalEnd || '') ? `<small>by ${U.fmtDate(String(s.config.goalEnd), 'medium')}</small>` : ''}</div>
         </div>
       </section>
 
