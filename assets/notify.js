@@ -378,7 +378,7 @@ window.M = window.M || {};
             kind: 'warn', icon: 'alert',
             title: `Budget for ${name(c.name, 'this category')} is over`,
             body: `${money(spent - c.budget)} past your ${money(c.budget)} limit this month`,
-            route: 'spending', query: 'category=' + encodeURIComponent(c.name), action: 'See the breakdown',
+            route: 'spending', query: 'category=' + encodeURIComponent(c.name) + '&month=' + stats.key, action: 'See the breakdown',
           });
         }
       });
@@ -392,7 +392,7 @@ window.M = window.M || {};
           kind: 'warn', icon: 'shield',
           title: 'This month is not covering essentials',
           body: `Income of ${money(stats.income)} is ${money(essentials - stats.income)} short of your ${money(essentials)} essentials`,
-          route: 'dashboard', query: 'target=essentials', action: 'See the dashboard',
+          route: 'settings', query: 'focus=essentials', action: 'Review essentials',
         });
       }
     }
@@ -1028,6 +1028,10 @@ window.M = window.M || {};
       });
     };
     const eightOn = (dateISO) => new Date(`${dateISO}T08:00:00`);
+    /* Exact device alarms: the OS drops allowWhileIdle schedules to
+       inexact windows unless the exact-alarm permission is granted, which
+       would make payment reminders drift. Ask once, politely; inexact is
+       the fallback and the in-app bell still covers everything. */
 
     if (cfg.enabled && cfg.os) {
       const loans = S.loansSummary();
@@ -1087,6 +1091,25 @@ window.M = window.M || {};
               { kind: 'urgent', icon: 'alert', route: 'payroll', query: 'employee=' + encodeURIComponent(r.emp.id), action: 'Pay now' });
           }
         });
+      }
+
+      /* Daily workers: one evening reminder to record close of day, on
+         days when at least one daily worker still has no entry. */
+      if (cfg.rules.dueSoon && M.Payroll && M.Payroll.ensure) {
+        const pr = M.Payroll.ensure(S.get());
+        const dailyActive = pr.employees.filter((e) => e.active && e.payType === 'daily');
+        if (dailyActive.length) {
+          const todayISO = U.todayISO();
+          const missing = dailyActive.filter((e) => !pr.payments.some((p) => p.employeeId === e.id && p.date === todayISO)
+            && !pr.attendance.some((a) => a.employeeId === e.id && a.date === todayISO && !a.worked));
+          if (missing.length) {
+            add(`payroll-cod-${todayISO}`,
+              'Close of day: record today’s daily pay',
+              `${missing.length} daily worker${missing.length === 1 ? '' : 's'} still to record`,
+              new Date(todayISO + 'T18:00:00'),
+              { kind: 'warn', icon: 'calendarDays', route: 'payroll', query: 'type=daily', action: 'Record close of day' });
+          }
+        }
       }
 
       const recurringLead = Math.max(0, Number(cfg.leadDays) || 0);

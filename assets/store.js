@@ -196,6 +196,10 @@ function normalize(raw) {
         options: Array.isArray(c.options) ? c.options.slice(0, 40) : undefined,
       })) : [],
       rows: Array.isArray(p.rows) ? p.rows.map((row) => (Array.isArray(row) ? row.slice() : [])) : [],
+      widths: Array.isArray(p.widths) ? p.widths.map((w) => {
+        const n = Number(w);
+        return isFinite(n) && n >= 64 && n <= 720 ? Math.round(n) : null;
+      }) : [],
     }));
     /* Layouts live with the account: rename, edit columns, add your own. */
     const templates = Array.isArray(s.projectTemplates) ? s.projectTemplates.filter((t) => t && t.name) : [];
@@ -1216,13 +1220,14 @@ function normalize(raw) {
     const essentialsCovered = essentials > 0 ? current.income >= essentials : null;
     const missingDates = s.income.concat(s.spending).filter((t) => !t.date).length;
     const missingCategory = s.spending.filter((t) => !t.category).length;
+    const firstIssue = s.spending.find((t) => !t.date || !t.category) || s.income.find((t) => !t.date) || null;
     const dataQuality = missingDates + missingCategory;
     const cushion = typicalSpending > 0 ? savings / typicalSpending : null;
     return {
       current, typicalIncome, typicalSpending, savings, worth, goal, goalProgress,
       goalSaved: goalInfo.saved, goalRemaining: goalInfo.remaining,
       lastIncome, daysSinceIncome, spentSinceLastIncome, essentials, essentialsCovered,
-      loans, assets, cushion, dataQuality, missingDates, missingCategory,
+      loans, assets, cushion, dataQuality, missingDates, missingCategory, firstIssueId: firstIssue ? firstIssue.id : '',
       cushionStatus: cushion == null ? 'Set up' : cushion >= 3 ? 'Healthy' : cushion >= 1 ? 'Watch' : 'Low',
       incomeStatus: daysSinceIncome == null ? 'No data' : daysSinceIncome <= 7 ? 'Fresh' : daysSinceIncome <= 14 ? 'Watch' : 'Stale',
       essentialsStatus: essentialsCovered == null ? 'Set up' : essentialsCovered ? 'Covered' : 'Short',

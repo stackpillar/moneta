@@ -146,6 +146,8 @@ window.M = window.M || {};
        a People row sends with the person's name already in it. Ordinary
        navigation and loan= links carry no q, so they start unfiltered. */
     loanSearch = String((UI.state.query || {}).q || '');
+    const deepStatus = ((UI.state.query || {}).status || '').toLowerCase();
+    if (['overdue', 'due', 'open', 'cleared', 'all'].includes(deepStatus)) UI.state.filters.loans.tab = deepStatus;
     const sum = S.loansSummary();
     const clear = S.loanClearance();
     const clearanceBody = !clear.knownPace
@@ -285,7 +287,7 @@ window.M = window.M || {};
     const entryRows = entries.map(({ kind, entry }) => `<tr>
       <td>${PH.badge(kind, kind === 'Money in' ? 'green' : 'orange')}</td>
       <td>${U.fmtDate(entry.date, 'short')}</td>
-      <td>${U.esc(kind === 'Money in' ? (entry.source || '—') : (entry.category || '—'))}</td>
+      <td><a href="#/${kind === 'Money in' ? 'income' : 'spending'}?row=${U.esc(encodeURIComponent(entry.id))}" title="Show this entry in the ledger">${U.esc(kind === 'Money in' ? (entry.source || '—') : (entry.category || '—'))}</a></td>
       <td class="num">${money(entry.amount)}</td>
       <td>${U.esc(entry.notes || '—')}</td>
     </tr>`).join('');
@@ -402,7 +404,7 @@ window.M = window.M || {};
   function assetRow(a) {
     const gainClass = a.gain > 0 ? 'amount-pos' : a.gain < 0 ? 'amount-neg' : 'muted';
     const standalone = a.origin === 'Logged directly';
-    const receipt = a.receipt ? `<button class="btn ghost sm receipt-badge" title="Receipt: ${U.esc(a.receipt)}">${M.Icon('receipt', 14)} ${U.shorten(a.receipt, 20)}</button>` : '';
+    const receipt = a.receipt ? `<a class="btn ghost sm receipt-badge" href="#/assets?row=${U.esc(encodeURIComponent(a.id))}" title="Receipt: ${U.esc(a.receipt)} — locate this asset">${M.Icon('receipt', 14)} ${U.shorten(a.receipt, 20)}</a>` : '';
     const actions = standalone
       ? `<div class="row-actions">
           <button class="icon-btn sm" data-action="edit-asset" data-id="${U.esc(a.id)}" title="Edit">${I('edit', 15)}</button>
@@ -417,7 +419,7 @@ window.M = window.M || {};
       <td class="num"><strong>${money(a.value)}</strong></td>
       <td class="num ${gainClass}">${a.status === 'Sold' ? '—' : (a.gain >= 0 ? '+' : '') + money(a.gain)}</td>
       <td>${PH.status(a.status)}</td>
-      <td>${standalone ? PH.badge('Logged', 'teal') : '<span class="muted small">Spending</span>'}</td>
+      <td>${standalone ? PH.badge('Logged', 'teal') : `<a class="muted small origin-link" href="#/spending?row=${U.esc(encodeURIComponent(a.id))}" title="Show the spending entry this asset came from">Spending</a>`}</td>
       <td class="receipt-cell">${receipt}</td>
       <td>${actions}</td>
     </tr>`;
@@ -437,8 +439,10 @@ window.M = window.M || {};
 
   M.Pages.assets = function () {
     /* A fresh page instance starts unfiltered, so a deep link to an asset
-       always finds it (see assetSearch above). */
-    assetSearch = '';
+       always finds it (see assetSearch above) — except a ?category= link,
+       which seeds the search with that category. */
+    const deepCat = ((UI.state.query || {}).category || '').trim();
+    assetSearch = deepCat;
     const a = S.assetsSummary();
     const html = `
       ${UI.pageHead({

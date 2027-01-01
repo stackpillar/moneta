@@ -517,6 +517,16 @@ window.M = window.M || {};
     return true;
   }
 
+  function flashPaymentRow(paymentId) {
+    if (!paymentId) return;
+    const esc = (window.CSS && CSS.escape) ? CSS.escape(String(paymentId)) : String(paymentId).replace(/"/g, '');
+    const tr = document.querySelector(`[data-payment-row="${esc}"]`);
+    if (!tr) return;
+    try { tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { tr.scrollIntoView(); }
+    tr.classList.add('target-flash');
+    setTimeout(() => tr.classList.remove('target-flash'), 4000);
+  }
+
   /* ------------------------------------------------------------ close of day */
   function closeOfDayCard(s) {
     const codDate = (UI.state.filters.payrollCodDate) || U.todayISO();
@@ -528,7 +538,7 @@ window.M = window.M || {};
       const markedOff = pr.attendance.some((a) => a.employeeId === e.id && a.date === codDate && !a.worked);
       if (todays.length) {
         return `<div class="cod-row recorded">
-          <span class="cod-name"><strong>${U.esc(e.name)}</strong><small>${U.esc(e.role || '')}</small></span>
+          <span class="cod-name"><strong><a href="#/payroll?employee=${U.esc(encodeURIComponent(e.id))}&payment=${U.esc(encodeURIComponent(todays[0].id))}" title="Open this payment on the sheet">${U.esc(e.name)}</a></strong><small>${U.esc(e.role || '')}</small></span>
           <span class="cod-done">${I('check', 14)} Recorded ${money(total)}${todays.length > 1 ? ` (${todays.length} payments)` : ''}</span>
         </div>`;
       }
@@ -559,12 +569,16 @@ window.M = window.M || {};
       const found = pr.employees.find((e) => e.id === q.employee);
       if (found) openEmployeeId = found.id;
     }
+    if (q.type && TYPES[q.type]) UI.state.filters.payrollTab = q.type;
     if (openEmployeeId) {
       const emp = pr.employees.find((e) => e.id === openEmployeeId);
       if (emp) {
         return {
           html: sheetHtml(emp),
-          after() { bindSheet(emp); },
+          after() {
+            bindSheet(emp);
+            flashPaymentRow(q.payment);
+          },
         };
       }
       openEmployeeId = null;
@@ -612,18 +626,18 @@ window.M = window.M || {};
 
     const payments = pr.payments.filter((p) => tab === 'all' || pr.employees.some((e) => e.id === p.employeeId && e.payType === tab))
       .slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 25);
-    const payRows = payments.map((p) => `<tr>
+    const payRows = payments.map((p) => `<tr data-payment-row="${U.esc(p.id)}">
       <td>${PH.dateCell(p.date)}</td>
-      <td><div class="cell-main">${U.esc(p.employeeName || 'Employee')}</div>${p.notes ? `<div class="cell-sub">${U.esc(p.notes)}</div>` : ''}${p.periodCovered ? `<div class="cell-sub">${U.esc(p.periodCovered)}</div>` : ''}</td>
+      <td><div class="cell-main"><a href="#/payroll?employee=${U.esc(encodeURIComponent(p.employeeId))}&payment=${U.esc(encodeURIComponent(p.id))}" title="Open this payment on the employee's sheet">${U.esc(p.employeeName || 'Employee')}</a></div>${p.notes ? `<div class="cell-sub">${U.esc(p.notes)}</div>` : ''}${p.periodCovered ? `<div class="cell-sub">${U.esc(p.periodCovered)}</div>` : ''}</td>
       <td class="muted">${p.settlesDue ? 'for ' + U.fmtDate(p.dueDate, 'short') : ''}</td>
-      <td class="num amount-neg">−${money(p.amount)}</td>
+      <td class="num amount-neg"><a href="#/spending?row=${U.esc(encodeURIComponent(p.expenseId || p.id))}" title="Show its expense in Spending">−${money(p.amount)}</a></td>
       <td>${U.esc(p.method || p.account || '—')}</td>
       <td class="row-actions-cell"><button class="icon-btn sm" data-action="payroll-payment-delete" data-id="${U.esc(p.id)}" title="Delete this payment record">${I('trash', 14)}</button></td>
     </tr>`).join('');
 
     const overdueStrip = sum.overdue.length ? `<div class="budget-strip over">
       <span class="budget-strip-icon">${I('alert', 16)}</span>
-      <span><strong>${sum.overdue.length} scheduled payment${sum.overdue.length === 1 ? ' is' : 's are'} overdue</strong> — ${U.esc(sum.overdue[0].emp.name)}${sum.overdue.length > 1 ? ` and ${sum.overdue.length - 1} more` : ''}.</span>
+      <span><strong>${sum.overdue.length} scheduled payment${sum.overdue.length === 1 ? ' is' : 's are'} overdue</strong> — <a href="#/payroll?employee=${U.esc(encodeURIComponent(sum.overdue[0].emp.id))}" title="Open ${U.esc(sum.overdue[0].emp.name)}'s payment sheet">${U.esc(sum.overdue[0].emp.name)}</a>${sum.overdue.length > 1 ? ` and ${sum.overdue.length - 1} more` : ''}.</span>
       <button class="btn ghost sm" data-action="payroll-payall">Pay all due</button>
     </div>` : '';
 

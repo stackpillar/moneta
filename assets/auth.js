@@ -854,27 +854,33 @@ window.M = window.M || {};
       const lastCipher = SYNC.stateFor(name).lastCipher;
       const remoteChanged = !!cipher && cipher !== lastCipher;
       const localEmpty = isEmptyLedger(S.get());
-      let safeToPull = localEmpty;
-      if (!safeToPull && vault && remoteChanged) {
-        /* Named apart from the localHash parameter on purpose: this is the
-           ledger as it stands right now, which may already differ from the
-           hash the sign-in derived. */
-        const nowHash = await SYNC.ledgerHash(S.get());
-        const remoteHash = await SYNC.ledgerHash(vault.ledger || vault);
-        const lastHash = SYNC.stateFor(name).lastHash;
-        safeToPull = nowHash === remoteHash || (!!lastHash && nowHash === lastHash);
-      }
-      if (vault && (localEmpty || (!dirtyFlag(name) && remoteChanged && safeToPull))) {
-        SYNC.applyRemote(vault, name);
-        SYNC.setState(name, { lastSync: vault.updatedAt, dirty: false, lastCipher: cipher, lastHash: await SYNC.ledgerHash(S.get()) });
-      }
+      /* Show the dashboard immediately; the cloud reconciliation below is
+         bookkeeping and must never gate access. Hashing the whole ledger
+         twice is exactly the multi-second pause users felt after entering
+         their password or scanning a fingerprint. */
       enterApp();
-      if (vault) await rememberVerifiedPassword(user, password, localHash);
-      SYNC.start(name);
-      if (vault && M.UI) M.UI.toast('Signed in · restored from the cloud');
-      else if (M.UI) M.UI.toast('Signed in · sync starting', 'info');
       if (M.Notify) M.Notify.start();
-      if (M.UI) M.UI.toast(`Signed in as ${user.display || name}`);
+      if (M.UI) M.UI.toast('Signed in · sync starting', 'info');
+      SYNC.start(name);
+      (async () => {
+        try {
+          let safeToPull = localEmpty;
+          if (!safeToPull && vault && remoteChanged) {
+            const nowHash = await SYNC.ledgerHash(S.get());
+            const remoteHash = await SYNC.ledgerHash(vault.ledger || vault);
+            const lastHash = SYNC.stateFor(name).lastHash;
+            safeToPull = nowHash === remoteHash || (!!lastHash && nowHash === lastHash);
+          }
+          if (vault && (localEmpty || (!dirtyFlag(name) && remoteChanged && safeToPull))) {
+            const applied = SYNC.applyRemote(vault, name);
+            SYNC.setState(name, { lastSync: vault.updatedAt, dirty: false, lastCipher: cipher, lastHash: await SYNC.ledgerHash(S.get()) });
+            if (applied && M.UI) { M.UI.toast('Cloud copy restored · sync keeping you current'); }
+          }
+          if (vault) await rememberVerifiedPassword(user, password, localHash);
+        } catch (e) {
+          console.warn('Background cloud reconciliation failed', e);
+        }
+      })();
       return user;
     }
     enterApp();
@@ -1104,8 +1110,28 @@ window.M = window.M || {};
    */
   function setSession(username) {
     currentUsername = username.toLowerCase();
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ username: currentUsername })); } catch (e) { console.warn(e); }
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ username: currentUsername, at: Date.now() })); } catch (e) { console.warn(e); }
     try { localStorage.setItem(LAST_USER_KEY, currentUsername); } catch (e) { console.warn(e); }
+  }
+
+  /* A saved session restores only inside the idle window (the same
+     minutes the idle sign-out uses, default 3). Closing the app entirely
+     and coming back later therefore starts over at sign-in — exactly what
+     "closing or reopening the app starts it over" asks — while a quick
+     task-switch back keeps you in. Old sessions without a timestamp are
+     treated as expired. */
+  function restoredSession() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (!raw || !raw.username) return null;
+      const idleMinutes = M.Lock && M.Lock.settings ? Number(M.Lock.settings().after) || 0 : 3;
+      if (!idleMinutes) return raw; /* idle sign-out off: session never expires */
+      if (!raw.at || Date.now() - Number(raw.at) > idleMinutes * 60000) {
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        return null;
+      }
+      return raw;
+    } catch (e) { return null; }
   }
 
   /**
@@ -1133,16 +1159,46 @@ window.M = window.M || {};
     }
     freshAccount = false;
     if (vault && vault.password && SYNC && SYNC.isConfigured()) {
-      const linked = await SYNC.login(name, vault.password).catch(() => ({ ok: false, reason: 'unreachable' }));
-      if (linked && linked.ok) {
-        const opened = await openWorkspace(user, linked.vault, name, vault.password, linked.cipher);
-        if (M.UI) M.UI.toast('Unlocked with your fingerprint');
-        return opened;
-      }
-      const stale = linked && (linked.reason === 'bad-password' || linked.reason === 'no-vault');
-      if (M.UI) {
-        M.UI.toast(stale ? 'Your password changed — sign in with it once to sync again' : 'Signed in · will sync when you are online', stale ? 'error' : 'info');
-      }
+      /* Open locally first; link the cloud in the background so a slow
+         network never delays the dashboard after a fingerprint scan. */
+      setSession(name);
+      S.loadUser(name);
+      if (M.Notify) M.Notify.start();
+      enterApp();
+      if (M.UI) M.UI.toast('Unlocked with your fingerprint');
+      (async () => {
+        try {
+          const linked = await SYNC.login(name, vault.password).catch(() => ({ ok: false, reason: 'unreachable' }));
+          if (linked && linked.ok) {
+            /* Adopt a newer cloud copy in the background when it is safe
+               to (same guard as the password path's reconciliation). */
+            const lastCipher = SYNC.stateFor(name).lastCipher;
+            const remoteChanged = !!linked.cipher && linked.cipher !== lastCipher;
+            let safeToPull = isEmptyLedger(S.get());
+            if (!safeToPull && linked.vault && remoteChanged) {
+              const nowHash = await SYNC.ledgerHash(S.get());
+              const remoteHash = await SYNC.ledgerHash(linked.vault.ledger || linked.vault);
+              const lastHash = SYNC.stateFor(name).lastHash;
+              safeToPull = nowHash === remoteHash || (!!lastHash && nowHash === lastHash);
+            }
+            if (linked.vault && (safeToPull || (!dirtyFlag(name) && remoteChanged))) {
+              const applied = SYNC.applyRemote(linked.vault, name);
+              SYNC.setState(name, { lastSync: linked.vault.updatedAt, dirty: false, lastCipher: linked.cipher, lastHash: await SYNC.ledgerHash(S.get()) });
+              if (applied && M.UI) M.UI.toast('Cloud copy restored · sync keeping you current');
+            }
+            SYNC.start(name);
+            return;
+          }
+          const stale = linked && (linked.reason === 'bad-password' || linked.reason === 'no-vault');
+          if (M.UI) {
+            M.UI.toast(stale ? 'Your password changed — sign in with it once to sync again' : 'Signed in · will sync when you are online', stale ? 'error' : 'info');
+          }
+          SYNC.start(name);
+        } catch (e) {
+          console.warn('Background cloud link after fingerprint unlock failed', e);
+        }
+      })();
+      return user;
     } else if (SYNC && SYNC.isConfigured()) {
       SYNC.signOutOfSession();
     }
@@ -1240,7 +1296,7 @@ window.M = window.M || {};
     current, findUser, dataKeyFor, record, checkPassword,
     passwordStrength,
     adoptRemoteAccount,
-    setSession, openWithBiometric,
+    setSession, restoredSession, openWithBiometric,
     USERNAME_RE,
   };
 })(window.M);

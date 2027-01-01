@@ -27,20 +27,23 @@ window.M = window.M || {};
     const items = [];
     const money = (v) => U.fmtMoney(v);
 
-    s.income.forEach((t) => items.push({
-      kind: 'Income', route: 'income', query: 'row=' + encodeURIComponent(t.id), id: t.id, date: t.date,
+    /* Below, each searchable kind's deep link now also OPENS the thing the
+     item is about — the editor for an entry, the history for a loan, the
+     payment sheet for an employee — not just a page + highlight. */
+  s.income.forEach((t) => items.push({
+      kind: 'Income', route: 'income', query: 'row=' + encodeURIComponent(t.id) + '&open=1', id: t.id, date: t.date,
       title: `${money(t.amount)} · ${U.esc(t.source || 'Income')} · ${U.fmtDate(t.date, 'medium')}`,
       sub: [t.account, t.notes].filter(Boolean).join(' · '),
       haystack: [t.source, t.account, t.notes, t.date, t.amount, money(t.amount), U.fmtDate(t.date, 'medium')].join(' ').toLowerCase(),
     }));
     s.spending.forEach((t) => items.push({
-      kind: 'Spending', route: 'spending', query: 'row=' + encodeURIComponent(t.id), id: t.id, date: t.date,
+      kind: 'Spending', route: 'spending', query: 'row=' + encodeURIComponent(t.id) + (t.auto || t.payrollId ? '' : '&open=1'), id: t.id, date: t.date,
       title: `${money(t.amount)} · ${U.esc(t.category || 'Spending')} · ${U.fmtDate(t.date, 'medium')}`,
       sub: [t.paidTo, t.account, t.notes].filter(Boolean).join(' · '),
       haystack: [t.category, t.paidTo, t.account, t.notes, t.date, t.amount, money(t.amount), U.fmtDate(t.date, 'medium')].join(' ').toLowerCase(),
     }));
     s.loans.forEach((l) => items.push({
-      kind: 'Loan', route: 'loans', query: 'loan=' + encodeURIComponent(l.id), id: l.id, date: l.date,
+      kind: 'Loan', route: 'loans', query: 'loan=' + encodeURIComponent(l.id) + '&openLoan=' + encodeURIComponent(l.id), id: l.id, date: l.date,
       title: `${money(l.balance != null ? l.balance : l.amount)} · ${U.esc(l.person || 'Loan')} · ${U.fmtDate(l.date, 'medium')}`,
       sub: [l.type, l.notes, l.dueDate ? 'due ' + U.fmtDate(l.dueDate, 'short') : 'no date'].filter(Boolean).join(' · '),
       haystack: [l.person, l.type, l.notes, l.account, l.dueDate, l.date, l.amount, money(l.amount), l.balance, l.balance != null ? money(l.balance) : '', U.fmtDate(l.date, 'medium')].join(' ').toLowerCase(),
@@ -58,6 +61,13 @@ window.M = window.M || {};
       title: U.esc(p.name || 'Sheet'),
       sub: `${(p.rows || []).length} rows · ${(p.columns || []).length} columns`,
       haystack: [p.name, p.notes].join(' ').toLowerCase(),
+    }));
+    /* Employees, so "pay Mary" is one search away from her sheet. */
+    ((s.payroll && s.payroll.employees) || []).forEach((e) => items.push({
+      kind: 'Employee', route: 'payroll', query: 'employee=' + encodeURIComponent(e.id), id: e.id, date: '',
+      title: U.esc(e.name),
+      sub: [e.role, e.amount != null ? money(e.amount) : 'amount varies', (M.Payroll && M.Payroll.TYPES && M.Payroll.TYPES[e.payType] ? M.Payroll.TYPES[e.payType].label : e.payType) + (e.active ? '' : ' · paused')].filter(Boolean).join(' · '),
+      haystack: [e.name, e.role, e.phone, e.notes].join(' ').toLowerCase(),
     }));
     /* The lists themselves, so "how do I spell that category" is answerable. */
     (s.config.categories || []).forEach((c) => items.push({
@@ -180,7 +190,7 @@ window.M = window.M || {};
   }
 
   function iconFor(kind) {
-    return { Income: 'income', Spending: 'spending', Loan: 'loans', Asset: 'assets',
+    return { Income: 'income', Spending: 'spending', Loan: 'loans', Asset: 'assets', Employee: 'briefcase',
       Project: 'layers', Category: 'sparkles', Account: 'wallet', Source: 'income',
       Person: 'people' }[kind] || 'dot';
   }

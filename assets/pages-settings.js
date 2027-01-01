@@ -182,6 +182,14 @@ window.M = window.M || {};
   function bindNotifications() {
     if (!M.Notify) return;
     const on = M.Notify.settings();
+    /* Exact-alarm status line (Android only; harmless elsewhere). */
+    const exactNote = document.getElementById('exactAlarmNote');
+    const alarmsPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonetaAlarms;
+    if (exactNote && alarmsPlugin && alarmsPlugin.canScheduleExact) {
+      alarmsPlugin.canScheduleExact()
+        .then((r) => { exactNote.textContent = r && r.allowed ? 'On — payment alarms fire at the scheduled minute' : 'Off — Android may deliver payment reminders a little late'; })
+        .catch(() => {});
+    }
     const paint = (el, state) => {
       el.classList.toggle('on', !!state);
       el.setAttribute('aria-checked', String(!!state));
@@ -326,10 +334,10 @@ window.M = window.M || {};
           <button class="btn ghost danger" data-action="delete-account">${I('trash', 16)} Delete account</button>
         </div>
         <div class="form-grid" style="margin-top:10px">
-          <div class="field"><label>Lock Moneta after</label>
-            <select class="input" id="lockAfter">${[['0', 'Never'], ['1', '1 minute'], ['5', '5 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour']]
+          <div class="field"><label>Sign out after</label>
+            <select class="input" id="lockAfter">${[['0', 'Never'], ['1', '1 minute'], ['2', '2 minutes'], ['3', '3 minutes'], ['5', '5 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour']]
               .map(([v, l]) => `<option value="${v}"${Number((M.Lock ? M.Lock.settings() : {}).after || 0) === Number(v) ? ' selected' : ''}>${l}</option>`).join('')}</select>
-            <span class="hint">Covers the ledger behind your password after a stretch of no activity. A fingerprint can open it again where one is set up.</span></div>
+            <span class="hint">After this long without touching Moneta you are signed out and returned to the login screen. A fingerprint can still open it again where one is set up.</span></div>
           <div class="field"><label>When the window is hidden</label>
             <label class="checkline"><input type="checkbox" id="lockOnHide"${M.Lock && M.Lock.settings().onHide ? ' checked' : ''}> Lock as soon as Moneta is minimised or switched away from</label>
             <span class="hint">The moment the window is out of sight, not after the idle window.</span></div>
@@ -491,6 +499,10 @@ window.M = window.M || {};
           <div class="notify-rule-copy"><strong>All notifications</strong><small>Turn everything off and Moneta goes quiet</small></div>
           <button type="button" class="switch${nc.enabled ? ' on' : ''}" data-notify-toggle="enabled" role="switch" aria-checked="${!!nc.enabled}" aria-label="All notifications"></button>
         </div>
+        <div class="notify-rule">
+          <div class="notify-rule-copy"><strong>Exact payment alarms</strong><small id="exactAlarmNote">On-time device alarms for payroll, loans and recurring payments</small></div>
+          <button type="button" class="btn ghost sm" data-action="exact-alarm-request">Set up</button>
+        </div>
         <div class="form-grid" style="margin-top:10px">
           <div class="field"><label>Warn me this many days before a due date</label>
             <input class="input" type="number" id="notifyLead" min="0" max="30" value="${Number(nc.leadDays)}"></div>
@@ -587,8 +599,11 @@ window.M = window.M || {};
                 <span class="hint">Pick from the list or type any code. Every figure in the app uses it. Change the country above to set it automatically.</span></div>
                 <div class="field"><label>Tracking started on</label><input class="input" type="date" name="trackingStart" value="${U.esc(cfg.trackingStart || '')}"></div>
                 <div class="field"><label>Grace days for late borrowers</label><input class="input" type="number" name="graceDays" min="0" max="60" value="${Number(cfg.graceDays) || 3}"></div>
-                <div class="field"><label>Monthly essentials</label><input class="input" type="number" name="essentials" min="0" step="100" value="${Number(cfg.essentials) || ''}" placeholder="Rent, food, fees…"><span class="hint">Used to check whether this month's income already covers them.</span></div>
-                <div class="field"><label>Savings goal</label><input class="input" type="number" name="goal" min="0" step="1000" value="${Number(cfg.goal) || ''}" placeholder="e.g. 400000"><span class="hint">Counts money you have actually kept — income minus spending. Assets and loans count towards net worth, not this goal.</span></div>
+                <div class="field" data-target="essentials"><label>Monthly essentials</label><input class="input" type="number" name="essentials" id="essentialsInput" min="0" step="100" value="${Number(cfg.essentials) || ''}" placeholder="Rent, food, fees…"><span class="hint">Used to check whether this month's income already covers them.</span></div>
+                <div class="field" data-target="goal"><label>Savings goal — what for?</label><input class="input" name="goalPurpose" value="${U.esc(cfg.goalPurpose || '')}" placeholder="e.g. Rent deposit, new motorbike"></div>
+                <div class="field"><label>Goal amount</label><input class="input" type="number" name="goal" id="goalInput" min="0" step="1000" value="${Number(cfg.goal) || ''}" placeholder="e.g. 400000"><span class="hint">Counts money you have actually kept — income minus spending. Assets and loans count towards net worth, not this goal.</span></div>
+                <div class="field"><label>Goal starts</label><input class="input" type="date" name="goalStart" value="${U.esc(cfg.goalStart || '')}"></div>
+                <div class="field"><label>Goal target date</label><input class="input" type="date" name="goalEnd" value="${U.esc(cfg.goalEnd || '')}"><span class="hint">The date you want it done by. Moneta works out the monthly amount needed.</span></div>
               </div>
               <div class="form-actions"><button class="btn primary" type="submit">${I('check', 16)} Save changes</button></div>
             </form>`,
@@ -772,10 +787,10 @@ window.M = window.M || {};
           body: UI.card({
             title: 'Data & backup', sub: 'Download a copy before clearing browser data',
             body: `<div class="data-stats">
-              <div><span>Income entries</span><strong>${s.income.length}</strong></div>
-              <div><span>Spending entries</span><strong>${s.spending.length}</strong></div>
-              <div><span>Loans</span><strong>${s.loans.length}</strong></div>
-              <div><span>Categories</span><strong>${cfg.categories.length}</strong></div>
+              <div><span><a href="#/income" title="Open the income ledger">Income entries</a></span><strong>${s.income.length}</strong></div>
+              <div><span><a href="#/spending" title="Open the spending ledger">Spending entries</a></span><strong>${s.spending.length}</strong></div>
+              <div><span><a href="#/loans" title="Open loans">Loans</a></span><strong>${s.loans.length}</strong></div>
+              <div><span><a href="#/assets" title="Open assets">Assets</a></span><strong>${(s.assets || []).length}</strong></div>
               <div><span>Last manual backup</span><strong>${lastBackup ? U.fmtDate(String(lastBackup).slice(0, 10), 'long') : 'Never'}</strong></div>
             </div>
             <div class="data-actions">
@@ -787,7 +802,7 @@ window.M = window.M || {};
               <button class="btn ghost danger" data-action="clear-data">${I('trash', 16)} Clear all entries</button>
             </div>
             <input type="file" id="importFile" accept=".json,application/json" hidden>
-            <p class="form-note">A JSON backup contains your settings, income, spending, loans, savings and plan. Importing it replaces the current data.</p>`,
+            <p class="form-note">A JSON backup contains your settings, income, spending, loans, savings and plan. Importing it replaces the current data. Every count above opens its ledger.</p>`,
           }) +
           `<div class="callout">
             <span class="callout-icon">${I('shield', 18)}</span>
@@ -801,6 +816,27 @@ window.M = window.M || {};
       after() {
         bindNotifications();
         bindBiometric();
+
+        /* Deep-link focus: ?focus=goal|essentials|biometric lands on the
+           field (opening its section first); ?section=<key> is honoured by
+           the section builders above. */
+        const focusKey = ((UI.state.query || {}).focus || '').toLowerCase();
+        if (focusKey) {
+          const aliases = { goal: 'goal', essentials: 'essentials', biometric: 'bioSwitch' };
+          const target = document.querySelector(`[data-target="${focusKey}"]`) || (aliases[focusKey] ? document.getElementById(aliases[focusKey]) : null);
+          if (target) {
+            let sec = target.closest('.set-section');
+            if (sec && !sec.classList.contains('open')) {
+              const head = sec.querySelector('.set-head');
+              if (head) head.click();
+            }
+            setTimeout(() => {
+              try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { target.scrollIntoView(); }
+              target.classList.add('target-flash');
+              setTimeout(() => target.classList.remove('target-flash'), 4000);
+            }, 120);
+          }
+        }
 
         const aboutVer = document.getElementById('aboutVersion');
         if (aboutVer && M.AppUpdater && M.AppUpdater.installed) {
@@ -830,8 +866,8 @@ window.M = window.M || {};
             const minutes = Number(lockAfter.value) || 0;
             M.Lock.save({ after: minutes });
             UI.toast(minutes
-              ? `Moneta will lock after ${lockAfter.options[lockAfter.selectedIndex].text.toLowerCase()} of no activity`
-              : 'Idle lock off');
+              ? `Moneta will sign you out after ${lockAfter.options[lockAfter.selectedIndex].text.toLowerCase()} of no activity`
+              : 'Idle sign-out off');
           });
         }
         const lockOnHide = document.getElementById('lockOnHide');
@@ -946,6 +982,9 @@ window.M = window.M || {};
             st.config.graceDays = Number(d.graceDays) || 3;
             st.config.essentials = Number(d.essentials) || 0;
             st.config.goal = Number(d.goal) || 0;
+            st.config.goalPurpose = String(d.goalPurpose || '').trim();
+            st.config.goalStart = String(d.goalStart || '');
+            st.config.goalEnd = String(d.goalEnd || '');
             st.config.language = (d.language || st.config.language || 'en');
           });
           UI.refresh();
@@ -1536,6 +1575,14 @@ window.M = window.M || {};
     } else if (result.permission === 'granted') {
       UI.toast('Notifications on — alerts can reach you outside the app');
     }
+    UI.refresh();
+  });
+
+  UI.action('exact-alarm-request', async () => {
+    const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonetaAlarms;
+    if (!plugin) { UI.toast('Exact alarms are not available in this build', 'info'); return; }
+    const res = await plugin.requestExact().catch(() => null);
+    UI.toast(res && res.allowed ? 'Exact payment alarms on' : 'Exact alarms still off — Android may deliver reminders a little late');
     UI.refresh();
   });
 

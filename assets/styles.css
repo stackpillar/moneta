@@ -1263,10 +1263,24 @@ html[data-dark] .tabbar { background: color-mix(in srgb, var(--surface) 94%, tra
 .sheet-table td { padding: 5px 6px; }
 .sheet-rownum { width: 34px; text-align: center; color: var(--muted); font-size: 10px; font-weight: 700; background: var(--surface-2); }
 .sheet-type { display: block; font-size: 8px; color: #9AA9B8; font-weight: 500; text-transform: none; letter-spacing: 0; }
-.sheet-input { width: 100%; min-width: 74px; padding: 6px 8px; font-size: 11.5px; border: 1px solid transparent; border-radius: 7px; background: transparent; }
+.sheet-input { width: 100%; min-width: 74px; padding: 6px 8px; font-size: 12.5px; border: 1px solid transparent; border-radius: 7px; background: transparent; }
 .sheet-input:hover { border-color: var(--line); background: #fff; }
 .sheet-input:focus { border-color: rgba(14, 159, 154, .55); background: #fff; box-shadow: 0 0 0 3px rgba(14, 159, 154, .1); outline: none; }
 .sheet-input.type-amount { text-align: right; font-variant-numeric: tabular-nums; }
+textarea.sheet-input {
+  resize: vertical; min-height: 36px; max-height: 220px; line-height: 1.45;
+  white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+}
+.sheet-table { table-layout: fixed; min-width: 560px; }
+.sheet-table thead th { position: sticky; top: 0; z-index: 3; background: var(--surface-2); }
+.sheet-table .sticky-col { position: sticky; left: 0; z-index: 4; box-shadow: 1px 0 0 var(--line); }
+.sheet-table thead .sticky-col { z-index: 5; }
+.col-resize {
+  position: absolute; top: 0; right: -3px; width: 7px; height: 100%;
+  cursor: col-resize; touch-action: none; z-index: 6;
+}
+.sheet-table th { position: relative; }
+.sheet-table td { vertical-align: top; }
 .column-editor { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .column-row { display: grid; grid-template-columns: 1fr 96px 62px 30px; align-items: center; gap: 8px; }
 .column-row .checkline { padding-top: 0; }
@@ -1586,6 +1600,7 @@ html[data-dark] tr.month-band td {
 }
 html[data-dark] .sheet-input:hover { border-color: var(--line); background: var(--surface-2); }
 html[data-dark] .sheet-input:focus { background: var(--surface-2); }
+html[data-dark] textarea.sheet-input { background: transparent; color: var(--ink); }
 html[data-dark] .table-wrap { border-color: var(--line); }
 html[data-dark] .table-foot { background: var(--surface-2); border-top-color: var(--line); }
 html[data-dark] .chart-grid line { stroke: var(--line); }
@@ -1726,6 +1741,18 @@ html[data-dark] .budget-strip.over .budget-strip-icon { color: #F28B91; }
   font-size: 12.5px; color: var(--ink);
 }
 .pace-row:last-child { border-bottom: 0; }
+.pace-link { text-decoration: none; cursor: pointer; }
+.pace-link:hover { background: var(--surface-2); }
+.kpi-link { text-decoration: none; color: inherit; cursor: pointer; }
+.kpi-link:hover { filter: brightness(1.04); }
+.origin-link { text-decoration: none; cursor: pointer; }
+.origin-link:hover { text-decoration: underline; }
+.health-link { text-decoration: none; cursor: pointer; }
+.health-link:hover { background: var(--surface-2); }
+.month-trends-link { margin-left: auto; display: inline-grid; place-items: center; color: var(--teal-dark); }
+.comp-link { display: block; text-decoration: none; color: inherit; }
+.corr-table a { color: inherit; text-decoration: none; }
+.corr-table a:hover { text-decoration: underline; }
 .pace-row > span:last-child { margin-left: auto; text-align: right; color: var(--muted); }
 .pace-row > span:last-child.amount-neg, .pace-row > span:last-child.amount-pos { color: inherit; }
 .watch-icon { display: grid; place-items: center; flex: 0 0 auto; }
