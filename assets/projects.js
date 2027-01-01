@@ -1445,35 +1445,77 @@ function bindImport(modal) {
   UI.action('project-export-xls', async () => {
     const project = current();
     if (!project) return;
-    /* Real .xlsx through the shared writer: styled header band, currency
-       formats, frozen header, column widths carried over from the sheet,
-       and a totals row. Formulas export as their cached values. */
-    const totalsRow = totals(project);
-    const tabRows = project.rows.map((row) => project.columns.map((c, i) => {
-      const raw = row[i] == null ? '' : row[i];
-      if (M.Formula && M.Formula.isFormula(raw)) {
-        const v = computedValue(project, project.rows.indexOf(row), i, raw);
-        return v == null ? '' : v;
-      }
-      if (c.type === 'amount' || c.type === 'number') {
-        const n = Number(String(raw).replace(/[^0-9.\-]/g, ''));
-        return raw === '' ? '' : (isFinite(n) ? n : raw);
-      }
-      return raw;
-    }));
-    const tab = {
-      name: project.name.slice(0, 31) || 'Sheet',
-      title: project.name,
-      subtitle: project.notes || '',
-      columns: project.columns.map((c, i) => ({
-        label: c.name,
-        kind: (c.type === 'amount' || c.type === 'number') ? 'money' : 'text',
-        width: Math.max(10, Math.round(((project.widths || [])[i] || 150) / 7.2)),
-      })),
-      rows: tabRows,
-      total: project.columns.map((c) => (c.total ? (totalsRow[c.name] == null ? '' : totalsRow[c.name]) : '')),
-    };
-    if (await M.Xlsx.save(`${slug(project.name)}.xlsx`, [tab])) UI.toast('Excel workbook downloaded');
+    /* Real .xlsx through the shared writer: styled header band, zebra rows,
+       currency/number/date formats, frozen + repeating header, filters,
+       print setup, column widths carried over from the sheet, a totals row
+       with live SUM formulas, and formula cells exported as LIVE Excel
+       formulas (with the value Moneta computed as their cached result).
+       Moneta row 2 is the first data row; in the file the header is row 4
+       and data starts at row 5, so every reference shifts by +3. */
+    try {
+      const totalsRow = totals(project);
+      const shiftRef = (col, row) => col.toUpperCase() + (Number(row) + 3);
+      const excelFormula = (raw) => {
+        let f = String(raw).trim().replace(/^=/, '');
+        f = f.replace(/'((?:[^']|'')+)'\s*[.!]\s*([A-Za-z]{1,3})(\d+)(?::([A-Za-z]{1,3})(\d+))?/g,
+          (_m, sheet, c1, r1, c2, r2) => `'${sheet}'!${shiftRef(c1, r1)}` + (c2 ? ':' + shiftRef(c2, r2) : ''));
+        f = f.replace(/([A-Za-z0-9_]+)\s*[.!]\s*([A-Za-z]{1,3})(\d+)(?::([A-Za-z]{1,3})(\d+))?/g,
+          (_m, sheet, c1, r1, c2, r2) => `'${sheet}'!${shiftRef(c1, r1)}` + (c2 ? ':' + shiftRef(c2, r2) : ''));
+        f = f.replace(/(?<![A-Za-z0-9_!.:])([A-Za-z]{1,3})(\d+)(?::([A-Za-z]{1,3})(\d+))?(?![A-Za-z0-9_])/g,
+          (_m, c1, r1, c2, r2) => shiftRef(c1, r1) + (c2 ? ':' + shiftRef(c2, r2) : ''));
+        return f;
+      };
+      const formulaValue = (rowIndex, colIndex, raw) => {
+        const cached = computedValue(project, rowIndex, colIndex, raw);
+        if (!M.Formula || !M.Formula.compile(raw)) return cached == null ? '' : cached;
+        const selfName = String(project.name || '').toLowerCase();
+        const external = (M.Formula.sources(raw) || []).some((s) => s !== 'self' && s !== selfName);
+        if (external) return cached == null ? '' : cached;
+        return { f: excelFormula(raw), v: cached == null ? 0 : cached };
+      };
+      const dateValue = (raw) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw || '').trim());
+        if (!m) return raw;
+        const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+        return (d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3])) ? d : raw;
+      };
+      const tabRows = project.rows.map((row, rowIndex) => project.columns.map((c, i) => {
+        const raw = row[i] == null ? '' : row[i];
+        if (M.Formula && M.Formula.isFormula(raw)) return formulaValue(rowIndex, i, raw);
+        if (c.type === 'date') return raw === '' ? '' : dateValue(raw);
+        if (c.type === 'amount' || c.type === 'number') {
+          if (raw === '') return '';
+          const cleaned = String(raw).replace(/,/g, '').replace(/[^0-9.\-]/g, '');
+          const n = Number(cleaned);
+          return cleaned !== '' && isFinite(n) && /^-?\d*\.?\d+$/.test(cleaned) ? n : raw;
+        }
+        return raw;
+      }));
+      const firstData = 5, lastData = project.rows.length + 4;
+      const tab = {
+        name: project.name.slice(0, 31) || 'Sheet',
+        title: project.name,
+        subtitle: project.notes || `${project.rows.length} row${project.rows.length === 1 ? '' : 's'} · ${project.columns.length} column${project.columns.length === 1 ? '' : 's'}`,
+        columns: project.columns.map((c, i) => ({
+          label: c.name,
+          kind: c.type === 'amount' ? 'money' : c.type === 'number' ? 'number' : c.type === 'date' ? 'date' : 'text',
+          width: Math.max(10, Math.round(((project.widths || [])[i] || 150) / 7.2)),
+        })),
+        rows: tabRows,
+        total: project.columns.map((c, i) => {
+          if (!c.total) return '';
+          const v = totalsRow[c.name];
+          if (v == null) return '';
+          if (!project.rows.length) return v;
+          const letter = M.Xlsx.colRef(i);
+          return { f: `SUM(${letter}${firstData}:${letter}${lastData})`, v };
+        }),
+      };
+      if (await M.Xlsx.save(`${slug(project.name)}.xlsx`, [tab])) UI.toast('Excel workbook downloaded');
+    } catch (e) {
+      console.error('Project Excel export failed', e);
+      UI.toast('Excel export failed — ' + (e && e.message ? e.message : 'try again'), 'error');
+    }
   });
 
   function slug(name) {
