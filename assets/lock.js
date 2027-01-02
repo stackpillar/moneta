@@ -28,6 +28,8 @@ window.M = window.M || {};
   /** @constant {number} WARN_REPEAT_MS - Warning banner refresh cadence */
   const WARN_REPEAT_MS = 1000;
 
+  const say = (s) => (M.I18n && M.I18n.say) ? M.I18n.say(s) : s;
+
   /** @type {number|null} Idle poll timer */
   let timer = null;
   /** @type {boolean} Whether the overlay is up */
@@ -130,8 +132,8 @@ window.M = window.M || {};
     const secs = Math.max(0, Math.ceil(leftMs / 1000));
     const mins = Math.floor(secs / 60);
     const text = mins >= 1
-      ? `You'll be signed out in ${mins} minute${mins === 1 ? '' : 's'} unless you unlock.`
-      : `You'll be signed out in ${secs} seconds unless you unlock.`;
+      ? say(`You'll be signed out in ${mins} minute${mins === 1 ? '' : 's'} unless you unlock.`)
+      : say(`You'll be signed out in ${secs} seconds unless you unlock.`);
     if (el.textContent !== text) el.textContent = text;
   }
 
@@ -192,8 +194,10 @@ window.M = window.M || {};
       const stay = rootEl.querySelector('#lockWarnStay');
       if (stay) stay.addEventListener('click', () => touch());
     }
-    const msg = seconds >= 30 ? 'Still using Moneta?' : 'Locking...';
-    text.textContent = `Moneta locks in ${seconds} seconds — ${msg}`;
+    const full = seconds >= 30
+      ? `Moneta locks in ${seconds} seconds — Still using Moneta?`
+      : `Moneta locks in ${seconds} seconds — Locking...`;
+    text.textContent = say(full);
   }
 
   /**

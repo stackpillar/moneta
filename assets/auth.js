@@ -456,7 +456,7 @@ window.M = window.M || {};
           <span class="lock-icon">${icon('key', 26)}</span>
           <h2 id="recoveryGateTitle">Your recovery code</h2>
           <p class="recovery-gate-warn"><strong>This is the only way back into your account if you forget your password.</strong></p>
-          <p>Store it somewhere safe — on paper, or in a password manager. Moneta cannot show it again, reset it for you, or recover your account without it. <strong>If you lose both this code and your password, the account is lost for good.</strong></p>
+          <p>Store it somewhere safe — on paper, or in a password manager. Moneta cannot show it again, reset it for you, or recover your account without it. If you lose both this code and your password, the account is lost for good.</p>
           <div class="recovery-code" id="recoveryCodeText" tabindex="0">${U.esc(code)}</div>
           <div class="recovery-gate-actions">
             <button type="button" class="btn ghost sm" id="recoveryCopy">Copy</button>
@@ -482,20 +482,21 @@ window.M = window.M || {};
         }
         done('later');
       });
+      const sayGate = (s) => (M.I18n && M.I18n.say) ? M.I18n.say(s) : s;
       el.querySelector('#recoveryCopy').addEventListener('click', async () => {
         const btn = el.querySelector('#recoveryCopy');
         try {
           await navigator.clipboard.writeText(code);
-          btn.textContent = 'Copied';
+          btn.textContent = sayGate('Copied');
         } catch (e) {
           const range = document.createRange();
           range.selectNodeContents(el.querySelector('#recoveryCodeText'));
           const sel = window.getSelection();
           sel.removeAllRanges();
           sel.addRange(range);
-          btn.textContent = 'Selected — press Ctrl+C';
+          btn.textContent = sayGate('Selected — press Ctrl+C');
         }
-        setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+        setTimeout(() => { btn.textContent = sayGate('Copy'); }, 2000);
       });
       el.querySelector('#recoveryDownload').addEventListener('click', () => {
         const text = 'Moneta recovery code\n\n' + code + '\n\nKeep this somewhere safe and private.\nIf you forget your password, use this code on the sign-in screen\n("Forgot your password?") to get back in and choose a new password.\nIf you lose both this code and your password, the account cannot be recovered.\n';
@@ -922,8 +923,9 @@ window.M = window.M || {};
         ? ['Creating your account…', 'Setting up your vault…', 'Almost there…']
         : ['Checking your details…', 'Opening your vault…', 'Almost there…'];
       let step = 0;
+      const sayStage = (s) => (M.I18n && M.I18n.say) ? M.I18n.say(s) : s;
       const paint = () => {
-        submit.innerHTML = '<span class="auth-spinner" aria-hidden="true"></span><span class="auth-busy-text">' + stages[Math.min(step, stages.length - 1)] + '</span>';
+        submit.innerHTML = '<span class="auth-spinner" aria-hidden="true"></span><span class="auth-busy-text">' + sayStage(stages[Math.min(step, stages.length - 1)]) + '</span>';
       };
       paint();
       busyTimer = setInterval(() => { step += 1; paint(); }, 1100);
@@ -1325,7 +1327,16 @@ window.M = window.M || {};
       enterApp();
       if (M.Notify) M.Notify.start();
       if (M.UI) M.UI.toast('Signed in · sync starting', 'info');
-      SYNC.start(name);
+      /* Heal accounts created before vaults were made at sign-up (local
+         only), and link devices whose login could not reach the cloud:
+         ensure a session exists, then start the engine. */
+      if (SYNC.ensureVaultSession && !SYNC.currentSession()) {
+        SYNC.ensureVaultSession(name, password)
+          .then(() => SYNC.start(name))
+          .catch(() => SYNC.start(name));
+      } else {
+        SYNC.start(name);
+      }
       promptRecoveryIfNeeded(user, password).catch(() => {});
       (async () => {
         try {
@@ -1350,7 +1361,7 @@ window.M = window.M || {};
     }
     enterApp();
     if (M.Notify) M.Notify.start();
-    if (M.UI) M.UI.toast(`Signed in as ${user.display || name}`);
+    if (M.UI) M.UI.toast((M.I18n && M.I18n.say) ? M.I18n.say(`Signed in as <${user.display || name}>`) : `Signed in as ${user.display || name}`);
     promptRecoveryIfNeeded(user, password).catch(() => {});
     return user;
   }
@@ -1407,11 +1418,15 @@ window.M = window.M || {};
     setSession(username);
     S.loadUser(username); seedProfileName(created);
     if (SYNC && SYNC.isConfigured()) {
-      const linked = await SYNC.login(username, password);
-      if (linked.ok) {
-        try { await SYNC.push(username.toLowerCase()); } catch (e) { console.warn('First cloud push failed', e); }
-        SYNC.start(username);
-      }
+      /* A new account has no vault row yet, so login() can never succeed
+         here — ensureVaultSession establishes the session and creates
+         (or, when offline tonight, will create on first sync) the row,
+         which is what lets other devices sign in at all. */
+      try {
+        const ensured = await SYNC.ensureVaultSession(username, password);
+        if (ensured && ensured.ok) SYNC.start(username);
+        else console.warn('Cloud vault creation at sign-up did not complete', ensured);
+      } catch (e) { console.warn('Cloud vault creation at sign-up failed', e); }
     }
     /* Everyone is given a recovery code at sign-up, before anything else. */
     let recoveryCode = null, recoveryCloud = false;
@@ -1672,7 +1687,15 @@ window.M = window.M || {};
           if (M.UI) {
             M.UI.toast(stale ? 'Your password changed — sign in with it once to sync again' : 'Signed in · will sync when you are online', stale ? 'error' : 'info');
           }
-          SYNC.start(name);
+          /* No session was established by the failed login: link locally
+             (creating the vault when it definitively does not exist) so
+             sync can proceed instead of waiting on a session that never
+             arrives. Never when the failure was a wrong password. */
+          if (linked && linked.reason !== 'bad-password' && SYNC.ensureVaultSession) {
+            SYNC.ensureVaultSession(name, vault.password).then(() => SYNC.start(name)).catch(() => SYNC.start(name));
+          } else {
+            SYNC.start(name);
+          }
         } catch (e) {
           console.warn('Background cloud link after fingerprint unlock failed', e);
         }

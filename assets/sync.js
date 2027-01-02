@@ -739,6 +739,73 @@ window.M = window.M || {};
   }
 
   /**
+   * Establishes a cloud session from credentials alone, without fetching.
+   * The id/key derivation is purely local, so this also works offline;
+   * the first sync afterwards reconciles with whatever is (or is not)
+   * actually in the vault before anything is overwritten.
+   */
+  async function openLocalSession(username, password) {
+    const name = String(username || '').trim().toLowerCase();
+    const [id, key] = await Promise.all([vaultIdFor(name, password), deriveKey(name, password)]);
+    session = { username: name, id, key, password: String(password) };
+    status.state = 'idle';
+    status.error = null;
+    status.username = name;
+    emit();
+    return { ok: true, id };
+  }
+
+  /**
+   * Guarantees a usable cloud session for these credentials, creating the
+   * vault row when none exists yet. This is the sign-up (and healing) path:
+   * login() alone can never create a vault, because it only succeeds when
+   * a row already decrypts — a brand-new account therefore stayed local
+   * forever and no other device could ever sign in to it.
+   *
+   * Safety: a row is only created when the fetch *definitively* found no
+   * row for this username+password id. A decrypt failure (bad-password)
+   * or an unreachable network never overwrites anything: unreachable
+   * merely establishes the local session and lets the normal sync cycle
+   * (fetch -> merge -> push) reconcile first.
+   */
+  async function ensureVaultSession(username, password) {
+    if (!isConfigured()) return { ok: false, reason: 'not-configured' };
+    const name = String(username || '').trim().toLowerCase();
+    let opened = null;
+    let failure = null;
+    try {
+      opened = await fetchWithSecrets(name, password);
+    } catch (error) {
+      const text = String((error && error.message) || '');
+      const transport = /fetch|network|timeout|timed out|took too long|failed to fetch|loading|dns|offline|ECONN|ENOTFOUND|aborterror/i;
+      failure = transport.test(text) ? 'unreachable' : 'bad-password';
+    }
+    if (opened && opened.vault) {
+      session = { username: name, id: opened.id, key: opened.key, password: String(password) };
+      status.state = 'idle';
+      status.error = null;
+      status.username = name;
+      emit();
+      return { ok: true, created: false, vault: opened.vault, cipher: opened.cipher || null };
+    }
+    if (opened && !opened.vault) {
+      /* No row for this id: creating it cannot clobber anyone's vault. */
+      await openLocalSession(name, password);
+      try {
+        await push(name);
+        return { ok: true, created: true };
+      } catch (e) {
+        return { ok: true, created: false, offline: true };
+      }
+    }
+    if (failure === 'unreachable') {
+      await openLocalSession(name, password);
+      return { ok: true, offline: true };
+    }
+    return { ok: false, reason: 'bad-password' };
+  }
+
+  /**
    * Signs out of cloud session
    */
   function signOutOfSession() {
@@ -1016,6 +1083,7 @@ window.M = window.M || {};
   M.Sync = {
     config, saveConfig, isConfigured, testConnection, connect, disconnect,
     login, signOutOfSession, changePassword, vaultExists, deleteVaultFor, rekeyVault,
+    openLocalSession, ensureVaultSession,
     putRecoveryRow, getRecoveryRow, deleteRecoveryRow, recoveryRowId,
     restoreFromCloud, restoreBackup,
     stateFor: stateFor, setState: setState,

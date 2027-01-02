@@ -336,11 +336,11 @@ window.M = window.M || {};
         <div class="form-grid" style="margin-top:10px">
           <div class="field"><label>Lock Moneta after</label>
             <select class="input" id="lockAfter">${[['0', 'Never'], ['1', '1 minute'], ['2', '2 minutes'], ['3', '3 minutes'], ['5', '5 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour']]
-              .map(([v, l]) => `<option value="${v}"${Number((M.Lock ? M.Lock.settings() : {}).after || 0) === Number(v) ? ' selected' : ''}>${l}</option>`).join('')}</select>
+              .map(([v, l]) => `<option value="${v}"${Number((M.Lock ? M.Lock.settings() : {}).after || 0) === Number(v) ? ' selected' : ''}>${M.I18n ? M.I18n.say(l) : l}</option>`).join('')}</select>
             <span class="hint">After this long without touching Moneta, the quick unlock screen appears — password or fingerprint, no full sign-in.</span></div>
           <div class="field"><label>Then sign out after</label>
             <select class="input" id="lockGrace">${[['0', 'Immediately'], ['5', '5 minutes'], ['10', '10 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour']]
-              .map(([v, l]) => `<option value="${v}"${Number((M.Lock ? M.Lock.settings() : {}).grace ?? 10) === Number(v) ? ' selected' : ''}>${l}</option>`).join('')}</select>
+              .map(([v, l]) => `<option value="${v}"${Number((M.Lock ? M.Lock.settings() : {}).grace ?? 10) === Number(v) ? ' selected' : ''}>${M.I18n ? M.I18n.say(l) : l}</option>`).join('')}</select>
             <span class="hint">How long the unlock screen stays up for an easy return before Moneta signs you out fully and returns to the normal login screen.</span></div>
           <div class="field"><label>When the window is hidden</label>
             <label class="checkline"><input type="checkbox" id="lockOnHide"${M.Lock && M.Lock.settings().onHide ? ' checked' : ''}> Lock as soon as Moneta is minimised or switched away from</label>
@@ -358,7 +358,7 @@ window.M = window.M || {};
               <button class="btn ghost" type="button" data-action="recovery-setup">${I('key', 16)} ${rs.local ? 'Regenerate recovery code' : 'Create recovery code'}</button>
               ${rs.local && !rs.cloud ? `<button class="btn ghost" type="button" data-action="recovery-link">${I('cloud', 16)} Link code to cloud vault</button>` : ''}
             </div>
-            <span class="hint">A one-time code shown once, to store somewhere safe. Losing it <em>and</em> your password means the account cannot be recovered — Moneta has no copy and cannot reset it for you.</span></div>`;
+            <span class="hint">A one-time code shown once, to store somewhere safe. Losing it and your password means the account cannot be recovered — Moneta has no copy and cannot reset it for you.</span></div>`;
         })()}
         <p class="form-note">Your password also unlocks the encrypted cloud vault. If you forget it, the recovery code above is the only way back in — that is what keeps the cloud copy both private and recoverable.</p>`,
     });
@@ -873,14 +873,15 @@ window.M = window.M || {};
           });
         }
 
+        const sayLock = (s) => (M.I18n && M.I18n.say) ? M.I18n.say(s) : s;
         const lockAfter = document.getElementById('lockAfter');
         if (lockAfter && M.Lock) {
           lockAfter.addEventListener('change', () => {
             const minutes = Number(lockAfter.value) || 0;
             M.Lock.save({ after: minutes });
             UI.toast(minutes
-              ? `Moneta will lock after ${lockAfter.options[lockAfter.selectedIndex].text.toLowerCase()} of no activity`
-              : 'Idle lock off');
+              ? sayLock(`Moneta will lock after ${minutes} minute${minutes === 1 ? '' : 's'} of no activity`)
+              : sayLock('Idle lock off'));
           });
         }
         const lockGrace = document.getElementById('lockGrace');
@@ -889,8 +890,8 @@ window.M = window.M || {};
             const minutes = Number(lockGrace.value) || 0;
             M.Lock.save({ grace: minutes });
             UI.toast(minutes
-              ? `The unlock screen stays up for ${lockGrace.options[lockGrace.selectedIndex].text.toLowerCase()} before full sign-out`
-              : 'Locked screen signs out immediately');
+              ? sayLock(`The unlock screen stays up for ${minutes} minute${minutes === 1 ? '' : 's'} before full sign-out`)
+              : sayLock('Locked screen signs out immediately'));
           });
         }
         const lockOnHide = document.getElementById('lockOnHide');
@@ -1619,7 +1620,7 @@ window.M = window.M || {};
           const pw = modal.querySelector('#recoveryPw').value;
           const err = modal.querySelector('#recoveryPwError');
           if (!pw || !(await M.Auth.checkPassword(pw))) {
-            err.textContent = 'That password does not match.';
+            err.textContent = (M.I18n && M.I18n.say) ? M.I18n.say('That password does not match.') : 'That password does not match.';
             err.hidden = false;
             return;
           }
@@ -1653,7 +1654,7 @@ window.M = window.M || {};
           const code = modal.querySelector('#recoveryLinkCode').value;
           const pw = modal.querySelector('#recoveryLinkPw').value;
           const err = modal.querySelector('#recoveryLinkError');
-          const fail = (m) => { err.textContent = m; err.hidden = false; };
+          const fail = (m) => { err.textContent = (M.I18n && M.I18n.say) ? M.I18n.say(m) : m; err.hidden = false; };
           let recovered;
           try { recovered = await M.Auth.passwordFromRecoveryCode(M.Auth.current(), code); }
           catch (e) { fail(e.message || 'That recovery code does not match.'); return; }
