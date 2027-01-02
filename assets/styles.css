@@ -1170,6 +1170,47 @@ html[data-dark] .tabbar { background: color-mix(in srgb, var(--surface) 94%, tra
   .auth-progress span, .auth-submit::after { animation: none !important; transition: none !important; }
   .auth-spinner { animation-duration: 1.6s; }
 }
+/* Forgot-password recovery: a quiet link under the form, then a panel in
+   the same card so the way back never leaves the sign-in screen. */
+.auth-forgot-link {
+  align-self: center; border: 0; background: none; cursor: pointer;
+  font-size: 11px; font-weight: 600; color: var(--teal-dark); padding: 2px;
+}
+.auth-forgot-link:hover { color: var(--teal); text-decoration: underline; }
+.auth-forgot { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line); animation: authRise .3s ease both; }
+.auth-forgot .forgot-code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+
+/* The recovery-code gate: full-screen, unhurried, impossible to scroll
+   past — the code exists in the clear only here, only once. */
+.recovery-gate {
+  position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 20px;
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
+  backdrop-filter: blur(14px) saturate(1.1);
+  animation: lock-in .18s ease both;
+}
+.recovery-gate-card {
+  width: min(440px, 100%); max-height: calc(100vh - 40px); overflow: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: var(--shadow-lg); padding: 30px 28px 24px; text-align: center;
+  animation: authIn .3s cubic-bezier(.2,.7,.3,1) both;
+}
+.recovery-gate-card h2 { margin: 0 0 8px; font-size: 19px; }
+.recovery-gate-card p { margin: 0 0 12px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.recovery-gate-card .recovery-gate-warn { color: var(--red); }
+.recovery-code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 16.5px; font-weight: 700; letter-spacing: .14em; line-height: 1.7;
+  padding: 14px 16px; margin: 4px 0 12px; border-radius: 12px;
+  border: 1px dashed var(--teal); background: var(--surface-2); color: var(--ink);
+  word-break: break-all; user-select: all; outline: none;
+}
+.recovery-code:focus { box-shadow: 0 0 0 3px rgba(14, 159, 154, .16); }
+.recovery-gate-actions { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.recovery-gate-note { font-size: 11px !important; }
+.recovery-ack { justify-content: center; margin: 14px 0 16px; font-size: 12px; font-weight: 600; color: var(--ink); }
+.recovery-continue { width: 100%; justify-content: center; padding: 11px; }
+.recovery-later { margin-top: 10px; }
+
 .auth-cloud {
   width: 100%; margin-top: 20px; padding: 12px 14px; border-radius: 12px;
   border: 1px dashed var(--line); background: var(--surface-2);
@@ -2028,6 +2069,7 @@ html[data-dark] .budget-strip.over .budget-strip-icon { color: #F28B91; }
 }
 .lock-card h2 { margin: 0 0 4px; font-size: 17px; }
 .lock-card p { margin: 0 0 16px; font-size: 12px; color: var(--muted); }
+.lock-card p.lock-countdown { margin: -8px 0 14px; font-size: 11px; font-weight: 600; color: var(--orange); }
 .lock-form { display: flex; gap: 8px; }
 .lock-form .input { flex: 1; }
 .lock-bio { width: 100%; margin-top: 10px; justify-content: center; }
