@@ -215,6 +215,8 @@ if (!gotLock) {
   app.on('before-quit', () => { quitting = true; });
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
+    /* Every platform: no windows means no app. Reopening starts fresh at
+       the login screen instead of resuming the last session. */
+    app.quit();
   });
 }
