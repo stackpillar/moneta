@@ -1074,8 +1074,102 @@ html[data-dark] .tabbar { background: color-mix(in srgb, var(--surface) 94%, tra
 .auth-ok { display: block; padding: 9px 11px; border-radius: 9px; margin: 0; background: #E7F7EF; color: #1B7A47; font-size: 10.5px; font-weight: 600; }
 .auth-error[hidden] { display: none; }
 [hidden] { display: none !important; }
-.auth-submit { margin-top: 2px; justify-content: center; padding: 11px; font-size: 12.5px; width: 100%; }
-.auth-submit.is-busy { opacity: .7; pointer-events: none; }
+.auth-submit { margin-top: 2px; justify-content: center; padding: 11px; font-size: 12.5px; width: 100%; position: relative; overflow: hidden; }
+.auth-submit.is-busy { opacity: .85; pointer-events: none; }
+/* A light sweep travels across the submit button on hover. */
+.auth-submit::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%);
+  transform: translateX(-120%); transition: transform .6s ease;
+}
+.auth-submit:hover::after { transform: translateX(120%); }
+.auth-submit.is-busy::after { display: none; }
+
+/* --- signing-in feedback: spinner, cycling wording, sliding progress --- */
+.auth-spinner {
+  width: 15px; height: 15px; flex: 0 0 auto; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+  animation: authSpin .7s linear infinite;
+}
+@keyframes authSpin { to { transform: rotate(360deg); } }
+.auth-progress {
+  height: 3px; border-radius: 999px; background: var(--line); overflow: hidden; position: relative;
+}
+.auth-progress span {
+  position: absolute; top: 0; left: 0; height: 100%; width: 38%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--teal), #5FD3CB);
+  animation: authProgressSlide 1.15s ease-in-out infinite;
+}
+@keyframes authProgressSlide {
+  0% { left: -38%; } 55% { left: 45%; } 100% { left: 100%; }
+}
+.auth-card.is-busy { box-shadow: 0 24px 60px -30px rgba(14, 159, 154, .45); }
+
+/* --- rejection: shake + ringed field --- */
+@keyframes authShake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-7px); }
+  35% { transform: translateX(6px); }
+  55% { transform: translateX(-4px); }
+  75% { transform: translateX(3px); }
+}
+.auth-card.auth-shake { animation: authShake .38s ease both; }
+.auth-form .input.is-invalid {
+  border-color: var(--red) !important;
+  box-shadow: 0 0 0 3px rgba(229, 92, 99, .16);
+}
+.auth-error { animation: authRise .25s ease both; }
+
+/* --- entrance choreography: pieces arrive in sequence, not all at once --- */
+@keyframes authRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.auth-brand, .auth-pitch, .auth-points li, .auth-foot { animation: authRise .55s cubic-bezier(.2,.7,.3,1) both; }
+.auth-pitch { animation-delay: .08s; }
+.auth-points li:nth-child(1) { animation-delay: .16s; }
+.auth-points li:nth-child(2) { animation-delay: .24s; }
+.auth-points li:nth-child(3) { animation-delay: .32s; }
+.auth-foot { animation-delay: .4s; }
+.auth-card > * { animation: authRise .45s cubic-bezier(.2,.7,.3,1) both; }
+.auth-card > *:nth-child(1) { animation-delay: .05s; }
+.auth-card > *:nth-child(2) { animation-delay: .1s; }
+.auth-card > *:nth-child(3) { animation-delay: .15s; }
+.auth-card > *:nth-child(4) { animation-delay: .2s; }
+.auth-card > *:nth-child(5) { animation-delay: .25s; }
+.auth-card > *:nth-child(6) { animation-delay: .3s; }
+.auth-card > *:nth-child(7) { animation-delay: .35s; }
+.auth-card > *:nth-child(8) { animation-delay: .4s; }
+.auth-form .field { animation: authRise .4s cubic-bezier(.2,.7,.3,1) both; }
+.auth-form .field:nth-of-type(1) { animation-delay: .22s; }
+.auth-form .field:nth-of-type(2) { animation-delay: .28s; }
+.auth-form .field:nth-of-type(3) { animation-delay: .34s; }
+.auth-form .field:nth-of-type(4) { animation-delay: .4s; }
+.auth-form .input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(14, 159, 154, .14);
+}
+
+/* Slow ambient drift behind the side panel, so the login screen feels alive
+   without anything moving fast or demanding attention. */
+.auth-aside::before {
+  content: ''; position: absolute; inset: -25%; pointer-events: none;
+  background:
+    radial-gradient(420px 300px at 18% 22%, rgba(14, 159, 154, .22), transparent 65%),
+    radial-gradient(380px 280px at 82% 78%, rgba(124, 92, 252, .18), transparent 65%);
+  animation: authGlowDrift 16s ease-in-out infinite alternate;
+}
+@keyframes authGlowDrift {
+  from { transform: translate3d(-2.5%, -1.5%, 0) scale(1); }
+  to { transform: translate3d(2.5%, 2%, 0) scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-aside::before, .auth-brand, .auth-pitch, .auth-points li, .auth-foot,
+  .auth-card > *, .auth-form .field, .auth-error, .auth-card.auth-shake,
+  .auth-progress span, .auth-submit::after { animation: none !important; transition: none !important; }
+  .auth-spinner { animation-duration: 1.6s; }
+}
 .auth-cloud {
   width: 100%; margin-top: 20px; padding: 12px 14px; border-radius: 12px;
   border: 1px dashed var(--line); background: var(--surface-2);

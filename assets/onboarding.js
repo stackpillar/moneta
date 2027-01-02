@@ -72,8 +72,12 @@ window.M = window.M || {};
       const guess = M.Countries.guess();
       const country = isNew ? '' : (s.config.country || '');
       const currency = isNew ? '' : (s.config.currency || '');
+      /* The name from the sign-up screen follows the reader in here —
+         pre-filled, never re-asked from blank. */
+      const accountName = (M.Auth && M.Auth.accountDisplayName) ? M.Auth.accountDisplayName() : '';
+      const nameVal = (s.config.name || '').trim() || accountName;
       return `<form id="onbForm" class="form-grid" novalidate>
-        <div class="field"><label>Your name</label><input class="input" name="name" value="${U.esc(s.config.name || '')}" placeholder="e.g. Alex"></div>
+        <div class="field"><label>Your name</label><input class="input" name="name" value="${U.esc(nameVal)}" placeholder="e.g. Alex"></div>
         <div class="field"><label>Language</label>
           <select class="input" name="language" id="onbLanguage">
             <option value=""${s.config.language ? '' : ' selected'}>Choose your language…</option>
@@ -231,6 +235,8 @@ window.M = window.M || {};
       });
       /* The words on screen follow the choice immediately. */
       if (d.language) M.I18n.set(d.language);
+      /* Keep the account's greeting name in step with the profile. */
+      if (M.Auth && M.Auth.setDisplayName) M.Auth.setDisplayName((d.name || '').trim());
     } else if (key === 'goal') {
       S.commit((st) => {
         st.config.goal = Number(d.goal) || 0;

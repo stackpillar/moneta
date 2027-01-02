@@ -263,6 +263,41 @@ window.M = window.M || {};
     };
   }
 
+  /* The name typed at sign-up ("Your name, optional") is saved on the
+     account record. It must also land in the ledger profile, or the
+     onboarding and Settings screens ask for it again, blank. These three
+     helpers keep the two in step in both directions. */
+  function accountDisplayName(user) {
+    const u = user || findUser(currentUsername);
+    if (!u) return '';
+    const d = String(u.display || '').trim();
+    return (d && d.toLowerCase() !== String(u.username || '').toLowerCase()) ? d : '';
+  }
+
+  function seedProfileName(user) {
+    try {
+      const name = accountDisplayName(user);
+      if (!name || !S.get()) return;
+      if (String((S.get().config || {}).name || '').trim()) return;
+      S.commit((st) => { if (!String(st.config.name || '').trim()) st.config.name = name; });
+    } catch (e) { /* a name hint is never worth blocking sign-in */ }
+  }
+
+  function setDisplayName(name) {
+    const user = findUser(currentUsername);
+    if (!user) return false;
+    const clean = String(name == null ? '' : name).trim().slice(0, 60);
+    const next = clean || user.username;
+    if ((user.display || '') === next) return true;
+    user.display = next;
+    const db = loadUsers();
+    const rec = db.users.find((u) => u.username === user.username);
+    if (rec) { rec.display = next; saveUsers(db); }
+    noteUnpublished(user, 'profile');
+    try { if (SYNC && SYNC.push) SYNC.push(user.username).catch(() => {}); } catch (e) { /* next sync carries it */ }
+    return true;
+  }
+
   /**
    * Adopts remote account info from cloud vault
    * @param {object} remote - Remote account info
@@ -301,6 +336,8 @@ window.M = window.M || {};
     if (remote.displayName && remote.displayName !== record.display) {
       record.display = remote.displayName;
       changed = true;
+      /* The greeting name travels across devices too, into the profile. */
+      seedProfileName(record);
     }
     if (changed) {
       saveUsers(db);
@@ -487,8 +524,9 @@ window.M = window.M || {};
                 <label for="authConfirm">Confirm password</label>
                 <input class="input" id="authConfirm" name="confirm" type="password" autocomplete="new-password" placeholder="Type it once more">
               </div>
-              <p class="auth-error" id="authError" hidden></p>
-              <button class="btn primary auth-submit" type="submit" id="authSubmit">${mode === 'signup' ? 'Create account' : 'Sign in'}</button>
+              <p class="auth-error" id="authError" role="alert" hidden></p>
+              <div class="auth-progress" id="authProgress" hidden aria-hidden="true"><span></span></div>
+              <button class="btn primary auth-submit" type="submit" id="authSubmit" aria-busy="false">${mode === 'signup' ? 'Create account' : 'Sign in'}</button>
             </form>
 
             <div class="auth-alt" id="authBiometric" hidden>
@@ -550,12 +588,80 @@ window.M = window.M || {};
    * @param {string} id - Element ID
    * @param {string} message - Error message
    */
-  function showError(id, message) {
+  function showError(id, message, fieldEl) {
     const box = document.getElementById(id);
     if (!box) return;
     box.textContent = message;
     box.hidden = !message;
     box.className = 'auth-error';
+    if (!message) return;
+    /* A rejection should feel like one: the card shakes, the offending
+       field is ringed in red and receives focus so the fix is one keystroke
+       away, not a hunt. */
+    const card = box.closest('.auth-card');
+    if (card) {
+      card.classList.remove('auth-shake');
+      void card.offsetWidth;
+      card.classList.add('auth-shake');
+      /* Drop the class when the shake lands so the entrance animation
+         is not replayed against a settled card. */
+      card.addEventListener('animationend', (e) => {
+        if (e.animationName === 'authShake') card.classList.remove('auth-shake');
+      }, { once: true });
+    }
+    if (fieldEl) {
+      fieldEl.classList.add('is-invalid');
+      fieldEl.setAttribute('aria-invalid', 'true');
+      try {
+        fieldEl.focus({ preventScroll: true });
+        if (fieldEl.type === 'password' && fieldEl.select) fieldEl.select();
+      } catch (e) { /* focus is a courtesy, never a blocker */ }
+    }
+  }
+
+  function clearFieldInvalid(el) {
+    if (el && el.classList && el.classList.contains('is-invalid')) {
+      el.classList.remove('is-invalid');
+      el.removeAttribute('aria-invalid');
+    }
+  }
+
+  /* While credentials are being checked (hashing, vault round-trips can
+     take seconds on a slow device or network) the button spins, the
+     wording cycles through what is actually happening, a thin progress
+     bar slides under the form, and the rest of the card locks so nothing
+     can be tapped mid-flight. */
+  let busyTimer = null;
+  function setAuthBusy(on) {
+    const submit = document.getElementById('authSubmit');
+    const form = document.getElementById('authForm');
+    const progress = document.getElementById('authProgress');
+    const card = document.querySelector('.auth-card');
+    if (!submit || !form) return;
+    submit.classList.toggle('is-busy', on);
+    submit.disabled = on;
+    submit.setAttribute('aria-busy', String(on));
+    if (progress) progress.hidden = !on;
+    if (card) card.classList.toggle('is-busy', on);
+    form.querySelectorAll('input, button').forEach((el) => {
+      if (el !== submit) el.disabled = on;
+    });
+    document.querySelectorAll('.auth-tabs button').forEach((b) => { b.disabled = on; });
+    document.querySelectorAll('[data-action="biometric-unlock"], [data-action="cloud-panel"]').forEach((b) => { b.disabled = on; });
+    if (busyTimer) { clearInterval(busyTimer); busyTimer = null; }
+    if (on) {
+      const stages = currentMode === 'signup'
+        ? ['Creating your account…', 'Setting up your vault…', 'Almost there…']
+        : ['Checking your details…', 'Opening your vault…', 'Almost there…'];
+      let step = 0;
+      const paint = () => {
+        submit.innerHTML = '<span class="auth-spinner" aria-hidden="true"></span><span class="auth-busy-text">' + stages[Math.min(step, stages.length - 1)] + '</span>';
+      };
+      paint();
+      busyTimer = setInterval(() => { step += 1; paint(); }, 1100);
+    } else {
+      submit.innerHTML = currentMode === 'signup' ? 'Create account' : 'Sign in';
+    }
   }
 
   let currentMode = 'signin';
@@ -664,26 +770,57 @@ window.M = window.M || {};
       bioButton.addEventListener('click', async () => {
         showError('authError', '');
         const id = bioWrap.dataset.account || paintBiometric();
-        await runBiometricUnlock(id);
+        setAuthBusy(true);
+        try { await runBiometricUnlock(id); }
+        finally { if (document.getElementById('authForm')) setAuthBusy(false); }
       });
     }
 
-    document.getElementById('authForm').addEventListener('submit', async (e) => {
+    const form = document.getElementById('authForm');
+    /* Typing to fix a mistake clears its red ring and the rejection banner,
+       so the card never scolds you for a problem you've already fixed. */
+    form.addEventListener('input', (e) => {
+      clearFieldInvalid(e.target);
+      const box = document.getElementById('authError');
+      if (box && !box.hidden) { box.hidden = true; box.textContent = ''; }
+    });
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const submit = document.getElementById('authSubmit');
-      const username = document.getElementById('authUsername').value.trim();
-      const password = document.getElementById('authPassword').value;
+      const usernameEl = document.getElementById('authUsername');
+      const passwordEl = document.getElementById('authPassword');
       const display = document.getElementById('authDisplay').value.trim();
-      const confirm = document.getElementById('authConfirm').value;
-      submit.disabled = true;
+      const confirmEl = document.getElementById('authConfirm');
+      const username = usernameEl.value.trim();
+      const password = passwordEl.value;
+      const reject = (message, fieldEl) => {
+        showError('authError', M.I18n && M.I18n.say ? M.I18n.say(message) : message, fieldEl);
+      };
+      /* Empty or malformed details are refused instantly, in place, with
+         the offending field ringed and focused — before any waiting. */
+      if (!username) { reject('Enter your username.', usernameEl); return; }
+      if (!USERNAME_RE.test(username)) { reject('Usernames are 3–24 letters, numbers, dots, dashes or underscores.', usernameEl); return; }
+      if (!password) { reject('Enter your password.', passwordEl); return; }
+      if (password.length < 4) { reject('Passwords must be at least 4 characters long.', passwordEl); return; }
+      if (currentMode === 'signup') {
+        if (!confirmEl.value) { reject('Confirm your password.', confirmEl); return; }
+        if (password !== confirmEl.value) { reject('The two passwords do not match.', confirmEl); return; }
+      }
+      showError('authError', '');
+      setAuthBusy(true);
       try {
-        showError('authError', '');
-        if (currentMode === 'signup') await signUp(username, display, password, confirm);
+        if (currentMode === 'signup') await signUp(username, display, password, confirmEl.value);
         else await signIn(username, password);
       } catch (error) {
-        showError('authError', M.I18n && M.I18n.say ? M.I18n.say(error.message || 'Something went wrong.') : (error.message || 'Something went wrong.'));
+        const message = error.message || 'Something went wrong.';
+        const lower = message.toLowerCase();
+        const fieldEl = /do not match|two passwords/.test(lower) ? confirmEl
+          : /password/.test(lower) ? passwordEl
+          : /username|already|no account|account called|exists/.test(lower) ? usernameEl
+          : passwordEl;
+        reject(message, fieldEl);
       } finally {
-        submit.disabled = false;
+        if (document.getElementById('authForm')) setAuthBusy(false);
       }
     });
     setAuthMode(mode);
@@ -848,7 +985,7 @@ window.M = window.M || {};
    */
   async function openWorkspace(user, vault, name, password, cipher, localHash) {
     setSession(name);
-    S.loadUser(name);
+    S.loadUser(name); seedProfileName(user);
 
     if (SYNC && SYNC.isConfigured()) {
       const lastCipher = SYNC.stateFor(name).lastCipher;
@@ -939,7 +1076,7 @@ window.M = window.M || {};
     db.users.push(created);
     saveUsers(db);
     setSession(username);
-    S.loadUser(username);
+    S.loadUser(username); seedProfileName(created);
     if (SYNC && SYNC.isConfigured()) {
       const linked = await SYNC.login(username, password);
       if (linked.ok) {
@@ -1162,7 +1299,7 @@ window.M = window.M || {};
       /* Open locally first; link the cloud in the background so a slow
          network never delays the dashboard after a fingerprint scan. */
       setSession(name);
-      S.loadUser(name);
+      S.loadUser(name); seedProfileName(user);
       if (M.Notify) M.Notify.start();
       enterApp();
       if (M.UI) M.UI.toast('Unlocked with your fingerprint');
@@ -1203,7 +1340,7 @@ window.M = window.M || {};
       SYNC.signOutOfSession();
     }
     setSession(name);
-    S.loadUser(name);
+    S.loadUser(name); seedProfileName(user);
     if (M.Notify) M.Notify.start();
     enterApp();
     if (M.UI) M.UI.toast('Unlocked with your fingerprint');
@@ -1297,6 +1434,7 @@ window.M = window.M || {};
     passwordStrength,
     adoptRemoteAccount,
     setSession, restoredSession, openWithBiometric,
+    accountDisplayName, setDisplayName, seedProfileName,
     USERNAME_RE,
   };
 })(window.M);
