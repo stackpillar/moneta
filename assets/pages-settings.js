@@ -582,7 +582,7 @@ window.M = window.M || {};
             title: 'Your details', sub: 'Used on the dashboard and in the currency label',
             body: `<form id="settingsForm" class="settings-form">
               <div class="form-grid">
-                <div class="field"><label>Your name (optional)</label><input class="input" name="name" value="${U.esc(cfg.name)}" placeholder="e.g. Alex"></div>
+                <div class="field"><label>Your name (optional)</label><input class="input" name="name" value="${U.esc(cfg.name || (M.Auth && M.Auth.accountDisplayName ? M.Auth.accountDisplayName() : ''))}" placeholder="e.g. Alex"></div>
                 <div class="field"><label>Country</label>
                 <div class="country-pick">
                   <select class="input" name="country" id="countrySelect">${M.Countries.options(cfg.country || M.Countries.guess() || '')}</select>
@@ -982,6 +982,9 @@ window.M = window.M || {};
             st.config.goalEnd = String(d.goalEnd || '');
             st.config.language = (d.language || st.config.language || 'en');
           });
+          /* The greeting name lives on the account too, so every device
+             (and the sign-in screen) reads the same name. */
+          if (M.Auth && M.Auth.setDisplayName) M.Auth.setDisplayName((d.name || '').trim());
           UI.refresh();
           UI.toast('Settings saved — dashboard updated');
         });
