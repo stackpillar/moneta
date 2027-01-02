@@ -134,16 +134,11 @@ function createWindow() {
     mainWindow.show();
   });
 
-  mainWindow.on('close', (event) => {
+  mainWindow.on('close', () => {
     saveWindowState(mainWindow);
-    /* When the reader asked Moneta to stay in the tray, closing the window
-       must not end the process: the alerts are posted by the running shell,
-       so an ended process would mean silence. */
-    if (!quitting && desktopState.background) {
-      event.preventDefault();
-      mainWindow.hide();
-      ensureTray();
-    }
+    /* Closing the window always ends the task. Hiding to the tray instead
+       left a windowless process running, which read as "the app won't
+       close" — reopening now genuinely starts the app over. */
   });
   mainWindow.on('closed', () => { mainWindow = null; });
 
@@ -220,6 +215,6 @@ if (!gotLock) {
   app.on('before-quit', () => { quitting = true; });
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin' && !desktopState.background) app.quit();
+    if (process.platform !== 'darwin') app.quit();
   });
 }

@@ -542,11 +542,6 @@ window.M = window.M || {};
           <div class="notify-rule-copy"><strong>Summarise batches</strong><small>When several alerts arrive at once, say how many more were filed</small></div>
           <button type="button" class="switch${nc.digest ? ' on' : ''}" data-notify-toggle="digest" role="switch" aria-checked="${!!nc.digest}" aria-label="Summarise batches"></button>
         </div>
-        ${(window.MonetaDesktop && typeof window.MonetaDesktop.setDesktopSettings === 'function') ? `
-        <div class="notify-rule">
-          <div class="notify-rule-copy"><strong>Keep Moneta in the tray</strong><small>Windows alerts can still reach you after the window is closed</small></div>
-          <button type="button" class="switch${nc.background ? ' on' : ''}" data-notify-toggle="background" role="switch" aria-checked="${!!nc.background}" aria-label="Keep Moneta in the tray"></button>
-        </div>` : ''}
 
         <p class="form-note" style="margin-top:12px">What notifies you</p>
         ${ruleRow('overdue', 'Overdue loans', 'Someone is late paying you back, or you are late paying')}
