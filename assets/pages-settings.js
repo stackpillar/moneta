@@ -334,15 +334,33 @@ window.M = window.M || {};
           <button class="btn ghost danger" data-action="delete-account">${I('trash', 16)} Delete account</button>
         </div>
         <div class="form-grid" style="margin-top:10px">
-          <div class="field"><label>Sign out after</label>
+          <div class="field"><label>Lock Moneta after</label>
             <select class="input" id="lockAfter">${[['0', 'Never'], ['1', '1 minute'], ['2', '2 minutes'], ['3', '3 minutes'], ['5', '5 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour']]
               .map(([v, l]) => `<option value="${v}"${Number((M.Lock ? M.Lock.settings() : {}).after || 0) === Number(v) ? ' selected' : ''}>${l}</option>`).join('')}</select>
-            <span class="hint">After this long without touching Moneta you are signed out and returned to the login screen. A fingerprint can still open it again where one is set up.</span></div>
+            <span class="hint">After this long without touching Moneta, the quick unlock screen appears — password or fingerprint, no full sign-in.</span></div>
+          <div class="field"><label>Then sign out after</label>
+            <select class="input" id="lockGrace">${[['0', 'Immediately'], ['5', '5 minutes'], ['10', '10 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour']]
+              .map(([v, l]) => `<option value="${v}"${Number((M.Lock ? M.Lock.settings() : {}).grace ?? 10) === Number(v) ? ' selected' : ''}>${l}</option>`).join('')}</select>
+            <span class="hint">How long the unlock screen stays up for an easy return before Moneta signs you out fully and returns to the normal login screen.</span></div>
           <div class="field"><label>When the window is hidden</label>
             <label class="checkline"><input type="checkbox" id="lockOnHide"${M.Lock && M.Lock.settings().onHide ? ' checked' : ''}> Lock as soon as Moneta is minimised or switched away from</label>
             <span class="hint">The moment the window is out of sight, not after the idle window.</span></div>
         </div>
-        <p class="form-note">Your password also unlocks the encrypted cloud vault. If you forget it, the cloud copy cannot be opened — that is what makes it private.</p>`,
+        ${(() => {
+          const rs = (M.Auth && M.Auth.recoveryStatus) ? M.Auth.recoveryStatus() : { local: false, cloud: false };
+          const status = rs.local
+            ? (rs.cloud ? 'Set up — saved on this device and in your encrypted cloud vault. It works from any device.'
+                        : 'Set up on this device only. Link it to your cloud vault so it works from any device too.')
+            : 'Not set up yet. If you forget your password, this account cannot be opened — create your one-time recovery code now and store it safely.';
+          return `<div class="field" style="grid-column:1/-1;margin-top:4px"><label>Recovery code</label>
+            <span class="hint">${status}</span>
+            <div class="data-actions row" style="margin-top:8px">
+              <button class="btn ghost" type="button" data-action="recovery-setup">${I('key', 16)} ${rs.local ? 'Regenerate recovery code' : 'Create recovery code'}</button>
+              ${rs.local && !rs.cloud ? `<button class="btn ghost" type="button" data-action="recovery-link">${I('cloud', 16)} Link code to cloud vault</button>` : ''}
+            </div>
+            <span class="hint">A one-time code shown once, to store somewhere safe. Losing it <em>and</em> your password means the account cannot be recovered — Moneta has no copy and cannot reset it for you.</span></div>`;
+        })()}
+        <p class="form-note">Your password also unlocks the encrypted cloud vault. If you forget it, the recovery code above is the only way back in — that is what keeps the cloud copy both private and recoverable.</p>`,
     });
 
     const bioAvailable = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonetaBiometric)
@@ -861,8 +879,18 @@ window.M = window.M || {};
             const minutes = Number(lockAfter.value) || 0;
             M.Lock.save({ after: minutes });
             UI.toast(minutes
-              ? `Moneta will sign you out after ${lockAfter.options[lockAfter.selectedIndex].text.toLowerCase()} of no activity`
-              : 'Idle sign-out off');
+              ? `Moneta will lock after ${lockAfter.options[lockAfter.selectedIndex].text.toLowerCase()} of no activity`
+              : 'Idle lock off');
+          });
+        }
+        const lockGrace = document.getElementById('lockGrace');
+        if (lockGrace && M.Lock) {
+          lockGrace.addEventListener('change', () => {
+            const minutes = Number(lockGrace.value) || 0;
+            M.Lock.save({ grace: minutes });
+            UI.toast(minutes
+              ? `The unlock screen stays up for ${lockGrace.options[lockGrace.selectedIndex].text.toLowerCase()} before full sign-out`
+              : 'Locked screen signs out immediately');
           });
         }
         const lockOnHide = document.getElementById('lockOnHide');
@@ -1574,6 +1602,71 @@ window.M = window.M || {};
       UI.toast('Notifications on — alerts can reach you outside the app');
     }
     UI.refresh();
+  });
+
+  UI.action('recovery-setup', async () => {
+    if (!M.Auth || !M.Auth.generateRecoveryCode) return;
+    UI.openModal({
+      title: 'Create a new recovery code',
+      sub: 'Confirm your current password first. The old code stops working the moment the new one is created.',
+      body: `<form id="recoveryPwForm" class="settings-form">
+        <div class="field"><label>Current password</label><input class="input" type="password" id="recoveryPw" autocomplete="current-password"></div>
+        <p class="form-error" id="recoveryPwError" hidden></p>
+      </form>`,
+      footer: `<button class="btn ghost" data-action="close-modal">Cancel</button><button class="btn primary" id="recoveryPwGo">Create code</button>`,
+      onMount(modal) {
+        const go = async () => {
+          const pw = modal.querySelector('#recoveryPw').value;
+          const err = modal.querySelector('#recoveryPwError');
+          if (!pw || !(await M.Auth.checkPassword(pw))) {
+            err.textContent = 'That password does not match.';
+            err.hidden = false;
+            return;
+          }
+          const name = M.Auth.current();
+          const code = M.Auth.generateRecoveryCode();
+          const r = await M.Auth.setupRecoveryCode(name, pw, code);
+          UI.closeModal();
+          UI.refresh();
+          await M.Auth.showRecoveryGate(code, { mandatory: true, cloud: r.cloud, username: name });
+          UI.refresh();
+        };
+        modal.querySelector('#recoveryPwGo').addEventListener('click', go);
+        modal.querySelector('#recoveryPwForm').addEventListener('submit', (e) => { e.preventDefault(); go(); });
+      },
+    });
+  });
+
+  UI.action('recovery-link', async () => {
+    if (!M.Auth || !M.Auth.passwordFromRecoveryCode) return;
+    UI.openModal({
+      title: 'Link recovery code to your cloud vault',
+      sub: 'Enter the recovery code you stored, and your current password. The code is verified on this device, then an encrypted copy goes to your vault so it works from any device.',
+      body: `<form id="recoveryLinkForm" class="settings-form">
+        <div class="field"><label>Recovery code</label><input class="input" id="recoveryLinkCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-…"></div>
+        <div class="field"><label>Current password</label><input class="input" type="password" id="recoveryLinkPw" autocomplete="current-password"></div>
+        <p class="form-error" id="recoveryLinkError" hidden></p>
+      </form>`,
+      footer: `<button class="btn ghost" data-action="close-modal">Cancel</button><button class="btn primary" id="recoveryLinkGo">Link to cloud</button>`,
+      onMount(modal) {
+        const go = async () => {
+          const code = modal.querySelector('#recoveryLinkCode').value;
+          const pw = modal.querySelector('#recoveryLinkPw').value;
+          const err = modal.querySelector('#recoveryLinkError');
+          const fail = (m) => { err.textContent = m; err.hidden = false; };
+          let recovered;
+          try { recovered = await M.Auth.passwordFromRecoveryCode(M.Auth.current(), code); }
+          catch (e) { fail(e.message || 'That recovery code does not match.'); return; }
+          if (recovered !== pw) { fail('That password does not match the recovery code.'); return; }
+          const r = await M.Auth.setupRecoveryCode(M.Auth.current(), pw, code);
+          UI.closeModal();
+          UI.toast(r.cloud ? 'Recovery code linked to your cloud vault' : 'Saved on this device — link again when you are online', r.cloud ? undefined : 'error');
+          UI.refresh();
+        };
+        modal.querySelector('#recoveryLinkGo').addEventListener('click', go);
+        modal.querySelector('#recoveryLinkForm').addEventListener('submit', (e) => { e.preventDefault(); go(); });
+      },
+    });
   });
 
   UI.action('exact-alarm-request', async () => {

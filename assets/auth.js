@@ -298,6 +298,246 @@ window.M = window.M || {};
     return true;
   }
 
+  /* ------------------------------------------------------- recovery code
+     The password derives the vault key, so forgetting it used to mean
+     losing the account for good. The recovery code is an independent,
+     high-entropy secret (shown once, stored only as ciphertext): it
+     encrypts a copy of the password, kept on this device and — when cloud
+     sync is available — in a pointer row addressed by username alone
+     (see sync.js). Possession of the code is the identity proof; no
+     email, no server account, no third party. Lose both the password
+     and the code and the account stays lost — the gate screen says so
+     in plain words before anyone relies on it. */
+  const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const RECOVERY_SNOOZE_KEY = 'moneta.recovery.snooze.v1.';
+
+  function normalizeRecoveryCode(code) {
+    return String(code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  }
+  function generateRecoveryCode() {
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    let raw = '';
+    for (let i = 0; i < bytes.length; i++) raw += RECOVERY_ALPHABET[bytes[i] % 32];
+    return raw.replace(/.{4}/g, '$&-').replace(/-$/, '');
+  }
+  async function recoveryKeyFor(username, code) {
+    const normalized = normalizeRecoveryCode(code);
+    const te = new TextEncoder();
+    const digest = await crypto.subtle.digest('SHA-256', te.encode('moneta:recsalt:v1:' + String(username || '').trim().toLowerCase()));
+    const salt = new Uint8Array(digest).slice(0, 16);
+    const base = await crypto.subtle.importKey('raw', te.encode(normalized), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function encryptRecoveryPayload(username, password, code) {
+    const key = await recoveryKeyFor(username, code);
+    const payload = { kind: 'moneta-recovery', v: 1, username: String(username || '').trim().toLowerCase(), password: String(password) };
+    return SYNC._internals.encryptData(key, payload);
+  }
+  async function decryptRecoveryPayload(username, code, row) {
+    if (!row || !row.iv || !row.cipher) throw new Error('no recovery copy');
+    const key = await recoveryKeyFor(username, code);
+    const payload = await SYNC._internals.decryptData(key, row.iv, row.cipher);
+    if (!payload || payload.kind !== 'moneta-recovery' || typeof payload.password !== 'string') {
+      throw new Error('That recovery code does not match this account.');
+    }
+    return payload;
+  }
+
+  function recoveryStatus(user) {
+    const u = user || findUser(currentUsername);
+    const rec = u && u.recovery;
+    return { local: !!(rec && rec.cipher), cloud: !!(rec && rec.cloud), at: (rec && rec.at) || null };
+  }
+
+  /* Wraps the current password under a fresh recovery code: on this
+     device always, in the cloud pointer row when sync is reachable. */
+  async function setupRecoveryCode(username, password, code) {
+    const name = String(username || '').trim().toLowerCase();
+    const user = findUser(name);
+    if (!user) throw new Error('No such account on this device.');
+    const payload = await encryptRecoveryPayload(name, password, code);
+    let cloud = false;
+    if (SYNC && SYNC.isConfigured && SYNC.isConfigured() && SYNC.putRecoveryRow) {
+      try { cloud = await SYNC.putRecoveryRow(name, payload); } catch (e) { console.warn('Recovery pointer push failed', e); }
+    }
+    const db = loadUsers();
+    const rec = db.users.find((u) => u.username === user.username);
+    if (rec) {
+      rec.recovery = { iv: payload.iv, cipher: payload.cipher, at: new Date().toISOString(), cloud };
+      saveUsers(db);
+      user.recovery = rec.recovery;
+    }
+    try { localStorage.removeItem(RECOVERY_SNOOZE_KEY + name); } catch (e) { /* ignore */ }
+    return { cloud };
+  }
+
+  async function clearRecovery(username) {
+    const name = String(username || '').trim().toLowerCase();
+    const db = loadUsers();
+    const rec = db.users.find((u) => u.username.toLowerCase() === name);
+    if (rec && rec.recovery) { delete rec.recovery; saveUsers(db); }
+    if (SYNC && SYNC.deleteRecoveryRow) { try { await SYNC.deleteRecoveryRow(name); } catch (e) { /* best effort */ } }
+  }
+
+  /* The password a recovery code unlocks; throws the user-facing mismatch
+     error when the code matches neither the device copy nor the cloud one. */
+  async function passwordFromRecoveryCode(username, code) {
+    const name = String(username || '').trim().toLowerCase();
+    if (!name) throw new Error('Enter your username.');
+    if (normalizeRecoveryCode(code).length < 12) throw new Error('That recovery code does not match this account.');
+    const user = findUser(name);
+    if (user && user.recovery && user.recovery.cipher) {
+      try {
+        const payload = await decryptRecoveryPayload(name, code, user.recovery);
+        return payload.password;
+      } catch (e) { /* fall through to the cloud copy before refusing */ }
+    }
+    if (SYNC && SYNC.isConfigured && SYNC.isConfigured() && SYNC.getRecoveryRow) {
+      let row = null;
+      try { row = await SYNC.getRecoveryRow(name); } catch (e) { row = null; }
+      if (row) {
+        const payload = await decryptRecoveryPayload(name, code, row);
+        return payload.password;
+      }
+    }
+    throw new Error('That recovery code does not match this account.');
+  }
+
+  /* Full forgotten-password reset: code -> old password -> new password,
+     re-keying the cloud vault and the local hash, then invalidating the
+     used wraps so the same code cannot be replayed. */
+  async function recoverPassword(username, code, newPassword) {
+    const name = String(username || '').trim().toLowerCase();
+    if (!newPassword || newPassword.length < 4) throw new Error('Passwords must be at least 4 characters long.');
+    const oldPassword = await passwordFromRecoveryCode(name, code);
+    let user = findUser(name);
+    if (user && !(await verifyPassword(user, oldPassword))) {
+      throw new Error('That recovery copy is out of date — sign in with your current password once, then create a fresh recovery code.');
+    }
+    if (SYNC && SYNC.isConfigured() && SYNC.vaultExists) {
+      let exists = false;
+      try { exists = await SYNC.vaultExists(name, oldPassword); } catch (e) { exists = false; }
+      if (exists) {
+        const result = await SYNC.changePassword(name, oldPassword, newPassword);
+        if (!result.ok) throw new Error('Could not re-key the cloud vault. Check your connection and try again.');
+      }
+    }
+    if (!user) {
+      user = await makeUser(name, name, oldPassword);
+      const db0 = loadUsers();
+      db0.users.push(user);
+      saveUsers(db0);
+    }
+    const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+    const hash = await derive(newPassword, salt, ITERATIONS);
+    const db = loadUsers();
+    const rec = db.users.find((u) => u.username.toLowerCase() === name);
+    if (rec) { rec.salt = salt; rec.hash = hash; rec.iterations = ITERATIONS; saveUsers(db); }
+    await clearRecovery(name);
+    return true;
+  }
+
+  /* The one screen where the recovery code exists in the clear. Blocking
+     acknowledgement in mandatory mode (sign-up): the code is worthless if
+     it scrolls past unseen, so Continue stays disabled until the reader
+     confirms they have stored it. */
+  function showRecoveryGate(code, opts) {
+    opts = opts || {};
+    return new Promise((resolve) => {
+      const old = document.getElementById('recoveryGate');
+      if (old) old.remove();
+      const el = document.createElement('div');
+      el.id = 'recoveryGate';
+      el.className = 'recovery-gate';
+      el.innerHTML = `
+        <div class="recovery-gate-card" role="dialog" aria-modal="true" aria-labelledby="recoveryGateTitle">
+          <span class="lock-icon">${icon('key', 26)}</span>
+          <h2 id="recoveryGateTitle">Your recovery code</h2>
+          <p class="recovery-gate-warn"><strong>This is the only way back into your account if you forget your password.</strong></p>
+          <p>Store it somewhere safe — on paper, or in a password manager. Moneta cannot show it again, reset it for you, or recover your account without it. <strong>If you lose both this code and your password, the account is lost for good.</strong></p>
+          <div class="recovery-code" id="recoveryCodeText" tabindex="0">${U.esc(code)}</div>
+          <div class="recovery-gate-actions">
+            <button type="button" class="btn ghost sm" id="recoveryCopy">Copy</button>
+            <button type="button" class="btn ghost sm" id="recoveryDownload">Download .txt</button>
+          </div>
+          <p class="recovery-gate-note">${opts.cloud
+            ? 'An encrypted copy is also saved to your cloud vault, so the code works from any device.'
+            : 'Saved on this device for now. Reconnect to the internet and link it from Settings → Account so it works from any device.'}</p>
+          <label class="checkline recovery-ack"><input type="checkbox" id="recoveryAck"> I have stored this code somewhere safe</label>
+          <button type="button" class="btn primary recovery-continue" id="recoveryContinue" disabled>Continue</button>
+          ${opts.mandatory ? '' : '<button type="button" class="btn ghost sm recovery-later" id="recoveryLater">Remind me later</button>'}
+        </div>`;
+      document.body.appendChild(el);
+      const done = (how) => { el.remove(); resolve(how); };
+      const ack = el.querySelector('#recoveryAck');
+      const cont = el.querySelector('#recoveryContinue');
+      ack.addEventListener('change', () => { cont.disabled = !ack.checked; });
+      cont.addEventListener('click', () => done('done'));
+      const later = el.querySelector('#recoveryLater');
+      if (later) later.addEventListener('click', () => {
+        if (opts.username) {
+          try { localStorage.setItem(RECOVERY_SNOOZE_KEY + String(opts.username).toLowerCase(), new Date(Date.now() + 7 * 86400000).toISOString()); } catch (e) { /* ignore */ }
+        }
+        done('later');
+      });
+      el.querySelector('#recoveryCopy').addEventListener('click', async () => {
+        const btn = el.querySelector('#recoveryCopy');
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = 'Copied';
+        } catch (e) {
+          const range = document.createRange();
+          range.selectNodeContents(el.querySelector('#recoveryCodeText'));
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          btn.textContent = 'Selected — press Ctrl+C';
+        }
+        setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+      });
+      el.querySelector('#recoveryDownload').addEventListener('click', () => {
+        const text = 'Moneta recovery code\n\n' + code + '\n\nKeep this somewhere safe and private.\nIf you forget your password, use this code on the sign-in screen\n("Forgot your password?") to get back in and choose a new password.\nIf you lose both this code and your password, the account cannot be recovered.\n';
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'moneta-recovery-code.txt';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      });
+      const codeEl = el.querySelector('#recoveryCodeText');
+      if (codeEl) { try { codeEl.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    });
+  }
+
+  /* Generates and presents a recovery code for accounts that do not have
+     one yet — mandatory at sign-up, a (snoozable) prompt on later
+     sign-ins until it is set up. Everyone gets the chance; nobody is
+     silently without one. */
+  async function promptRecoveryIfNeeded(user, password, opts) {
+    opts = opts || {};
+    if (!user || !password) return;
+    const name = user.username;
+    if (recoveryStatus(user).local && !opts.force) return;
+    if (!opts.mandatory) {
+      try {
+        const snooze = Date.parse(localStorage.getItem(RECOVERY_SNOOZE_KEY + String(name).toLowerCase()) || '');
+        if (snooze && Date.now() < snooze) return;
+      } catch (e) { /* ignore */ }
+    }
+    let code, cloud = false;
+    try {
+      code = generateRecoveryCode();
+      const r = await setupRecoveryCode(name, password, code);
+      cloud = r.cloud;
+    } catch (e) {
+      console.warn('Recovery code setup failed', e);
+      return;
+    }
+    await showRecoveryGate(code, { mandatory: !!opts.mandatory, cloud, username: name });
+  }
+
   /**
    * Adopts remote account info from cloud vault
    * @param {object} remote - Remote account info
@@ -527,7 +767,33 @@ window.M = window.M || {};
               <p class="auth-error" id="authError" role="alert" hidden></p>
               <div class="auth-progress" id="authProgress" hidden aria-hidden="true"><span></span></div>
               <button class="btn primary auth-submit" type="submit" id="authSubmit" aria-busy="false">${mode === 'signup' ? 'Create account' : 'Sign in'}</button>
+              <button type="button" class="auth-forgot-link" data-action="forgot-toggle" data-when="signin">Forgot your password? Use your recovery code</button>
             </form>
+
+            <div class="auth-forgot" id="forgotPanel" hidden>
+              <form id="forgotForm" class="auth-form" autocomplete="off" novalidate>
+                <div class="field">
+                  <label for="forgotUsername">Username</label>
+                  <input class="input" id="forgotUsername" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="The account you locked yourself out of" value="${U.esc(lastUser)}">
+                </div>
+                <div class="field">
+                  <label for="forgotCode">Recovery code</label>
+                  <input class="input forgot-code" id="forgotCode" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+                  <span class="hint">The one-time code shown when you created (or last regenerated) your recovery code. It only works for this account.</span>
+                </div>
+                <div class="field">
+                  <label for="forgotPassword">New password</label>
+                  <input class="input" id="forgotPassword" name="newPassword" type="password" autocomplete="new-password" placeholder="At least 4 characters — choose one you'll keep">
+                </div>
+                <div class="field">
+                  <label for="forgotConfirm">Confirm new password</label>
+                  <input class="input" id="forgotConfirm" name="confirm" type="password" autocomplete="new-password" placeholder="Type it once more">
+                </div>
+                <p class="auth-error" id="forgotError" role="alert" hidden></p>
+                <button class="btn primary auth-submit" type="submit" id="forgotSubmit">Reset password &amp; sign in</button>
+                <button type="button" class="auth-forgot-link" data-action="forgot-toggle">Back to sign in</button>
+              </form>
+            </div>
 
             <div class="auth-alt" id="authBiometric" hidden>
               <span class="auth-alt-line"><span>or</span></span>
@@ -646,6 +912,8 @@ window.M = window.M || {};
     form.querySelectorAll('input, button').forEach((el) => {
       if (el !== submit) el.disabled = on;
     });
+    const forgotForm = document.getElementById('forgotForm');
+    if (forgotForm) forgotForm.querySelectorAll('input, button').forEach((el) => { el.disabled = on; });
     document.querySelectorAll('.auth-tabs button').forEach((b) => { b.disabled = on; });
     document.querySelectorAll('[data-action="biometric-unlock"], [data-action="cloud-panel"]').forEach((b) => { b.disabled = on; });
     if (busyTimer) { clearInterval(busyTimer); busyTimer = null; }
@@ -757,6 +1025,65 @@ window.M = window.M || {};
         if (state) state.textContent = cloud.ok ? 'Vault connected' : 'No vault on this device yet';
       });
     });
+
+    /* Forgot-password: the recovery code unwraps the old password, a new
+       password replaces it everywhere, and Moneta signs straight back in. */
+    const forgotPanel = document.getElementById('forgotPanel');
+    document.querySelectorAll('[data-action="forgot-toggle"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!forgotPanel) return;
+        forgotPanel.hidden = !forgotPanel.hidden;
+        if (!forgotPanel.hidden) {
+          const u = document.getElementById('forgotUsername');
+          const main = document.getElementById('authUsername');
+          if (u && main && !u.value) u.value = main.value;
+          const codeEl = document.getElementById('forgotCode');
+          if (codeEl) setTimeout(() => { try { (u && u.value ? codeEl : u).focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 60);
+        }
+      });
+    });
+    const forgotForm = document.getElementById('forgotForm');
+    if (forgotForm) {
+      forgotForm.addEventListener('input', (e) => {
+        clearFieldInvalid(e.target);
+        const box = document.getElementById('forgotError');
+        if (box && !box.hidden) { box.hidden = true; box.textContent = ''; }
+      });
+      forgotForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const uEl = document.getElementById('forgotUsername');
+        const cEl = document.getElementById('forgotCode');
+        const pEl = document.getElementById('forgotPassword');
+        const cfEl = document.getElementById('forgotConfirm');
+        const uname = uEl.value.trim();
+        const code = cEl.value;
+        const newPw = pEl.value;
+        const reject = (msg, field) => showError('forgotError', M.I18n && M.I18n.say ? M.I18n.say(msg) : msg, field);
+        if (!uname) { reject('Enter the username of the account you are locked out of.', uEl); return; }
+        if (normalizeRecoveryCode(code).length < 12) { reject('Enter the full recovery code shown when you set it up.', cEl); return; }
+        if (!newPw || newPw.length < 4) { reject('Choose a new password of at least 4 characters.', pEl); return; }
+        if (newPw !== cfEl.value) { reject('The two new passwords do not match.', cfEl); return; }
+        setAuthBusy(true);
+        try {
+          await recoverPassword(uname, code, newPw);
+        } catch (err) {
+          setAuthBusy(false);
+          const lower = String(err.message || '').toLowerCase();
+          reject(err.message || 'That recovery code does not match this account.',
+            /username/.test(lower) ? uEl : /new password|at least/.test(lower) ? pEl : cEl);
+          return;
+        }
+        /* Signed straight back in with the new password; the used wraps
+           are already destroyed, so the fresh-code prompt follows. */
+        forgotPanel.hidden = true;
+        const mainUser = document.getElementById('authUsername');
+        const mainPass = document.getElementById('authPassword');
+        if (mainUser) mainUser.value = uname;
+        if (mainPass) mainPass.value = newPw;
+        setAuthMode('signin');
+        document.getElementById('authForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      });
+    }
 
     const bioButton = document.querySelector('[data-action="biometric-unlock"]');
     const bioWrap = document.getElementById('authBiometric');
@@ -999,6 +1326,7 @@ window.M = window.M || {};
       if (M.Notify) M.Notify.start();
       if (M.UI) M.UI.toast('Signed in · sync starting', 'info');
       SYNC.start(name);
+      promptRecoveryIfNeeded(user, password).catch(() => {});
       (async () => {
         try {
           let safeToPull = localEmpty;
@@ -1023,6 +1351,7 @@ window.M = window.M || {};
     enterApp();
     if (M.Notify) M.Notify.start();
     if (M.UI) M.UI.toast(`Signed in as ${user.display || name}`);
+    promptRecoveryIfNeeded(user, password).catch(() => {});
     return user;
   }
 
@@ -1084,10 +1413,18 @@ window.M = window.M || {};
         SYNC.start(username);
       }
     }
+    /* Everyone is given a recovery code at sign-up, before anything else. */
+    let recoveryCode = null, recoveryCloud = false;
+    try {
+      recoveryCode = generateRecoveryCode();
+      const r = await setupRecoveryCode(username, password, recoveryCode);
+      recoveryCloud = r.cloud;
+    } catch (e) { console.warn('Recovery code setup at sign-up failed', e); }
     enterApp();
     freshAccount = true;
     if (M.Notify) M.Notify.start();
     if (M.UI) M.UI.toast('Account created — start adding your first entries');
+    if (recoveryCode) showRecoveryGate(recoveryCode, { mandatory: true, cloud: recoveryCloud, username }).catch(() => {});
     return created;
   }
 
@@ -1212,6 +1549,10 @@ window.M = window.M || {};
     } else {
       noteUnpublished(record, 'password');
     }
+    /* The old wraps encrypted the *previous* password; leaving them would
+       "recover" you straight back into the password you just replaced.
+       They are destroyed, and the next sign-in prompts for a fresh code. */
+    try { await clearRecovery(user.username); } catch (e) { console.warn('Recovery invalidation failed', e); }
     return true;
   }
 
@@ -1229,6 +1570,7 @@ window.M = window.M || {};
     if (SYNC && SYNC.isConfigured()) {
       try { await SYNC.deleteVaultFor(name, password); } catch (e) { console.warn('Cloud deletion failed', e); }
     }
+    try { await clearRecovery(name); } catch (e) { /* best effort */ }
     const db = loadUsers();
     db.users = db.users.filter((u) => u.username !== name);
     saveUsers(db);
@@ -1435,6 +1777,8 @@ window.M = window.M || {};
     adoptRemoteAccount,
     setSession, restoredSession, openWithBiometric,
     accountDisplayName, setDisplayName, seedProfileName,
+    generateRecoveryCode, setupRecoveryCode, recoveryStatus,
+    passwordFromRecoveryCode, recoverPassword, normalizeRecoveryCode, showRecoveryGate,
     USERNAME_RE,
   };
 })(window.M);

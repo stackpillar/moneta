@@ -985,9 +985,38 @@ window.M = window.M || {};
     return true;
   }
 
+  /* ------------------------------------------------- recovery-code pointer
+     A second, independent way back in if the password is forgotten. The
+     row lives beside the vaults under an id derived from the username
+     alone, and its cipher is the account password encrypted under a key
+     derived from the user's one-time recovery code (derived in auth.js).
+     Knowing a username gets you the ciphertext and nothing else; the code
+     has 120 bits of entropy behind a 250k-round PBKDF2, so guessing it
+     offline is not a practical attack. */
+  async function recoveryRowId(username) {
+    const digest = await sha256(`moneta:recovery:v1:${String(username || '').trim().toLowerCase()}`);
+    return 'rec:' + toHex(digest).slice(0, 48);
+  }
+  async function putRecoveryRow(username, payload) {
+    if (!isConfigured()) throw new Error('Cloud sync is not set up on this device.');
+    const id = await recoveryRowId(username);
+    const row = await upsertVault(id, payload);
+    return !!row;
+  }
+  async function getRecoveryRow(username) {
+    if (!isConfigured()) return null;
+    const id = await recoveryRowId(username);
+    return fetchVault(id);
+  }
+  async function deleteRecoveryRow(username) {
+    if (!isConfigured()) return false;
+    try { return await deleteVault(await recoveryRowId(username)); } catch (e) { return false; }
+  }
+
   M.Sync = {
     config, saveConfig, isConfigured, testConnection, connect, disconnect,
     login, signOutOfSession, changePassword, vaultExists, deleteVaultFor, rekeyVault,
+    putRecoveryRow, getRecoveryRow, deleteRecoveryRow, recoveryRowId,
     restoreFromCloud, restoreBackup,
     stateFor: stateFor, setState: setState,
     syncNow, start, stop, push,
